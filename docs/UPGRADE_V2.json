@@ -1,0 +1,56 @@
+{
+  "verifiedAt": "2026-12-06T21:48:47.756Z",
+  "results": [
+    {
+      "browser": "chromium",
+      "fromVersion": "1.3.0",
+      "toVersion": "2.0.0",
+      "method": "waiting Service Worker → 保存して更新",
+      "originPath": "/itimonittou2/",
+      "beforeMistakeCount": 3,
+      "afterMistakeCount": 3,
+      "perQuestionCounts": [
+        2,
+        1
+      ],
+      "exactMistakeIdsDatesAndReferencesRetained": true,
+      "oldEditsRetained": true,
+      "oldFlagsRetained": true,
+      "newCircleAndDisplayPreferencesRetained": true,
+      "oldCaches": [
+        "nihonshi-/itimonittou2/-be41a507b096781b33a1"
+      ],
+      "newCaches": [
+        "nihonshi-/itimonittou2/-0c4d72be4fb4bd1fce50"
+      ],
+      "offline": "passed",
+      "jsErrors": []
+    },
+    {
+      "browser": "webkit",
+      "fromVersion": "1.3.0",
+      "toVersion": "2.0.0",
+      "method": "same-origin reload",
+      "originPath": "/itimonittou2/",
+      "beforeMistakeCount": 3,
+      "afterMistakeCount": 3,
+      "perQuestionCounts": [
+        2,
+        1
+      ],
+      "exactMistakeIdsDatesAndReferencesRetained": true,
+      "oldEditsRetained": true,
+      "oldFlagsRetained": true,
+      "newCircleAndDisplayPreferencesRetained": true,
+      "oldCaches": [
+        "nihonshi-/itimonittou2/-be41a507b096781b33a1"
+      ],
+      "newCaches": [
+        "nihonshi-/itimonittou2/-be41a507b096781b33a1",
+        "nihonshi-/itimonittou2/-0c4d72be4fb4bd1fce50"
+      ],
+      "offline": "not exercised",
+      "jsErrors": []
+    }
+  ]
+}

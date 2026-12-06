@@ -1,0 +1,250 @@
+{
+  "verifiedAt": "2026-12-06T22:06:56.126Z",
+  "url": "https://tarryaa.github.io/itimonittou2/",
+  "version": "2.0.0",
+  "results": [
+    {
+      "browser": "chromium",
+      "http": 200,
+      "version": "2.0.0",
+      "totalQuestions": 1496,
+      "assets": {
+        "statuses": [
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/manifest.webmanifest",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/apple-touch-icon.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/assets/index-taUbJBYR.js",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/assets/index-DdVYt5LO.css",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/icon-192.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/icon-512.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/icon-maskable-512.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/art/chapter-landscape.webp",
+            "status": 200
+          }
+        ],
+        "start": "https://tarryaa.github.io/itimonittou2/",
+        "scope": "https://tarryaa.github.io/itimonittou2/",
+        "display": "standalone"
+      },
+      "independentReveal": true,
+      "blankCircleRetained": true,
+      "importanceBadgeRetained": true,
+      "lineSettingRetained": "60%",
+      "importantBlankQuestions": 1193,
+      "mixedQuestion": "jp-kana-001-p056-c16-q15",
+      "mixedQuestionFilter": {
+        "blankTarget": 1,
+        "questionTarget": 0
+      },
+      "hiddenRecoveredWithMistakeCount": 1,
+      "hiddenHistoryLinkReturnsExactQuestion": true,
+      "themes": [
+        {
+          "theme": "aqua-dark",
+          "retainedAfterReload": true,
+          "mistakeCount": 1,
+          "circleRetained": true,
+          "overflow": false,
+          "mountedQuestions": 6,
+          "surface": "rgb(20, 36, 44)",
+          "radius": "0px",
+          "left": 0,
+          "right": 390,
+          "textTop": 305.046875,
+          "textSize": "17px",
+          "recordTarget": {
+            "width": 94.015625,
+            "height": 44
+          },
+          "maskedColor": "rgba(0, 0, 0, 0)",
+          "themeColor": "#14242c"
+        },
+        {
+          "theme": "aqua-light",
+          "retainedAfterReload": true,
+          "mistakeCount": 1,
+          "circleRetained": true,
+          "overflow": false,
+          "mountedQuestions": 6,
+          "surface": "rgb(255, 255, 255)",
+          "radius": "0px",
+          "left": 0,
+          "right": 390,
+          "textTop": 305.046875,
+          "textSize": "17px",
+          "recordTarget": {
+            "width": 94.015625,
+            "height": 44
+          },
+          "maskedColor": "rgba(0, 0, 0, 0)",
+          "themeColor": "#ffffff"
+        },
+        {
+          "theme": "classic",
+          "retainedAfterReload": true,
+          "mistakeCount": 1,
+          "circleRetained": true,
+          "overflow": false,
+          "mountedQuestions": 6,
+          "surface": "rgb(255, 255, 255)",
+          "radius": "0px",
+          "left": 0,
+          "right": 390,
+          "textTop": 305.046875,
+          "textSize": "17px",
+          "recordTarget": {
+            "width": 94.015625,
+            "height": 44
+          },
+          "maskedColor": "rgba(0, 0, 0, 0)",
+          "themeColor": "#ffffff"
+        }
+      ],
+      "offline": "passed",
+      "serviceWorkerScope": "https://tarryaa.github.io/itimonittou2/",
+      "errors": []
+    },
+    {
+      "browser": "webkit",
+      "http": 200,
+      "version": "2.0.0",
+      "totalQuestions": 1496,
+      "assets": {
+        "statuses": [
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/manifest.webmanifest",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/apple-touch-icon.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/assets/index-taUbJBYR.js",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/assets/index-DdVYt5LO.css",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/icon-192.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/icon-512.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/icons/icon-maskable-512.png",
+            "status": 200
+          },
+          {
+            "url": "https://tarryaa.github.io/itimonittou2/art/chapter-landscape.webp",
+            "status": 200
+          }
+        ],
+        "start": "https://tarryaa.github.io/itimonittou2/",
+        "scope": "https://tarryaa.github.io/itimonittou2/",
+        "display": "standalone"
+      },
+      "independentReveal": true,
+      "blankCircleRetained": true,
+      "importanceBadgeRetained": true,
+      "lineSettingRetained": "60%",
+      "importantBlankQuestions": 1193,
+      "mixedQuestion": "jp-kana-001-p056-c16-q15",
+      "mixedQuestionFilter": {
+        "blankTarget": 1,
+        "questionTarget": 0
+      },
+      "hiddenRecoveredWithMistakeCount": 1,
+      "hiddenHistoryLinkReturnsExactQuestion": true,
+      "themes": [
+        {
+          "theme": "aqua-dark",
+          "retainedAfterReload": true,
+          "mistakeCount": 1,
+          "circleRetained": true,
+          "overflow": false,
+          "mountedQuestions": 6,
+          "surface": "rgb(20, 36, 44)",
+          "radius": "0px",
+          "left": 0,
+          "right": 390,
+          "textTop": 300.046875,
+          "textSize": "17px",
+          "recordTarget": {
+            "width": 94.015625,
+            "height": 44
+          },
+          "maskedColor": "rgba(0, 0, 0, 0)",
+          "themeColor": "#14242c"
+        },
+        {
+          "theme": "aqua-light",
+          "retainedAfterReload": true,
+          "mistakeCount": 1,
+          "circleRetained": true,
+          "overflow": false,
+          "mountedQuestions": 6,
+          "surface": "rgb(255, 255, 255)",
+          "radius": "0px",
+          "left": 0,
+          "right": 390,
+          "textTop": 300.046875,
+          "textSize": "17px",
+          "recordTarget": {
+            "width": 94.015625,
+            "height": 44
+          },
+          "maskedColor": "rgba(0, 0, 0, 0)",
+          "themeColor": "#ffffff"
+        },
+        {
+          "theme": "classic",
+          "retainedAfterReload": true,
+          "mistakeCount": 1,
+          "circleRetained": true,
+          "overflow": false,
+          "mountedQuestions": 6,
+          "surface": "rgb(255, 255, 255)",
+          "radius": "0px",
+          "left": 0,
+          "right": 390,
+          "textTop": 300.046875,
+          "textSize": "17px",
+          "recordTarget": {
+            "width": 94.015625,
+            "height": 44
+          },
+          "maskedColor": "rgba(0, 0, 0, 0)",
+          "themeColor": "#ffffff"
+        }
+      ],
+      "offline": "not exercised",
+      "errors": []
+    }
+  ]
+}
