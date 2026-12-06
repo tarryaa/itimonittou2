@@ -967,3 +967,6 @@ html[data-theme] .red-segment {
   line-height: inherit;
   padding: 1px 2px;
 }
+html[data-theme] .editor details summary { color:var(--accent); }
+html[data-theme] .modal :is(input, select, textarea):focus { border-color:var(--accent); box-shadow:none; outline:2px solid var(--accent); outline-offset:1px; }
+html[data-theme] .brand-icon { border:0; box-shadow:none; }
