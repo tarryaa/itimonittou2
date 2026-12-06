@@ -119,12 +119,15 @@ describe("backup protection and persistence", () => {
     expect(loaded.state.study).toEqual(state.study);
     expect(loaded.state.mistakes).toEqual(state.mistakes);
   });
-  it("retains annotations for original and deleted editor-created segments", () => {
+  it("retains annotations for tables, original and deleted editor-created segments", () => {
     const state = personalized();
     const id = original.questions[0].id;
     const deletedSegment = `${id}-t-deleted-edit`;
     state.study!.forceHidden[deletedSegment] = true;
     state.study!.markerColors[`${deletedSegment}:2`] = "blue";
+    const tableSegment = `${original.tables![0].id}-row-0-1-answer`;
+    state.study!.forceHidden[tableSegment] = true;
+    state.study!.markerColors[`${tableSegment}:0`] = "green";
     expect(validateBackup(exportBackup(original, state)).state.study).toEqual(state.study);
   });
   it.each([

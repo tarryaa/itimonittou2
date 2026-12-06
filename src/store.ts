@@ -471,9 +471,13 @@ function validateStudy(
   for (const answer of dataset.answers) segmentIds.add(answer.blank_id);
   for (const extra of dataset.page_extras ?? [])
     for (const segment of extra.segments ?? []) segmentIds.add(segment.id);
-  const prefixes = [...questionIds].map((id) => `${id}-`);
+  const prefixes = [
+    ...questionIds,
+    ...(dataset.tables ?? []).map((table) => table.id),
+  ].map((id) => `${id}-`);
   // The editor creates question-prefixed IDs. Retain their annotations after a
   // segment is deleted, so saving a later edit never makes a backup unrestorable.
+  // TableContent also derives stable segment IDs from the original table ID.
   const validSegmentId = (id: string) =>
     id.length > 0 &&
     id.length <= 512 &&
