@@ -96,8 +96,8 @@ test("the original remains the default and both aqua themes change actual colors
 }) => {
   await start(page);
   const original = await colors(page);
-  expect(original.background).toBe("rgb(247, 248, 244)");
-  expect(original.text).toBe("rgb(39, 58, 53)");
+  expect(original.background).toBe("rgb(243, 245, 248)");
+  expect(original.text).toBe("rgb(41, 58, 89)");
   const modal = await settings(page);
   const choices = modal.getByRole("radiogroup", { name: "表示テーマ" });
   await expect(choices.getByRole("radio")).toHaveCount(3);

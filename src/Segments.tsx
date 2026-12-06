@@ -1,13 +1,15 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { Answer, Segment, Style } from "./model";
+import { TextMarkup } from "./TextMarkup";
+import { markupPlainText, parseMarkup, type MarkupNode } from "./text-markup";
+import { useSegmentVisibility, useStudyDisplay } from "./RevealContext";
 import "./answers.css";
 
 const graphemes =
   typeof Intl.Segmenter === "function"
     ? new Intl.Segmenter("ja", { granularity: "grapheme" })
     : null;
-
 type Props = {
   segments: Segment[];
   answers: Answer[];
@@ -41,6 +43,94 @@ export function segmentStyle(style?: Style): CSSProperties {
   };
 }
 
+function Markup({
+  text,
+  id,
+  interactive = true,
+}: {
+  text: string;
+  id: string;
+  interactive?: boolean;
+}) {
+  const { study, onStudyChange } = useStudyDisplay();
+  return (
+    <TextMarkup
+      text={text}
+      segmentId={id}
+      markerColors={study?.markerColors}
+      onMarkerColor={
+        interactive && onStudyChange
+          ? (index, color) =>
+              onStudyChange({
+                markerColors: {
+                  ...study?.markerColors,
+                  [`${id}:${index}`]: color,
+                },
+              })
+          : undefined
+      }
+    />
+  );
+}
+
+/** Marker controls stay outside the native reveal button, so keyboard users
+ * never encounter a focusable child inside a button or hidden answer reserve. */
+function FormatControls({
+  text,
+  id,
+  visible,
+}: {
+  text: string;
+  id: string;
+  visible: boolean;
+}) {
+  const context = useStudyDisplay();
+  const count = useMemo(() => {
+    if (!text.includes("**")) return 0;
+    function countMarkers(nodes: MarkupNode[]): number {
+      return nodes.reduce(
+        (total, node) =>
+          total +
+          (node.type === "marker" ? 1 : 0) +
+          (node.type === "marker" || node.type === "bold"
+            ? countMarkers(node.children)
+            : 0),
+        0,
+      );
+    }
+    return countMarkers(parseMarkup(text));
+  }, [text]);
+  if (!count || !context.onStudyChange) return null;
+  const controls = Array.from(
+    { length: count },
+    (_, index) => `**色${index + 1}**`,
+  ).join(" ");
+  return (
+    <span
+      className="format-controls"
+      aria-hidden={!visible}
+      style={{ visibility: visible ? "visible" : "hidden" }}
+    >
+      <TextMarkup
+        text={controls}
+        segmentId={id}
+        markerColors={context.study?.markerColors}
+        onMarkerColor={
+          visible
+            ? (index, color) =>
+                context.onStudyChange?.({
+                  markerColors: {
+                    ...context.study?.markerColors,
+                    [`${id}:${index}`]: color,
+                  },
+                })
+            : undefined
+        }
+      />
+    </span>
+  );
+}
+
 function Blank({
   segment,
   answer,
@@ -54,18 +144,30 @@ function Blank({
   allVisible: boolean;
   onToggle: () => void;
 }) {
-  // Reserve the same text area in every mode so revealing answers never moves surrounding text.
+  const anchor = useRef<HTMLButtonElement>(null);
+  const { visible, toggle, forced, toggleForced, bulk, context } =
+    useSegmentVisibility(
+      anchor,
+      segment.id,
+      "blanks",
+      open,
+      allVisible,
+      onToggle,
+    );
   const reserve = answer?.fill_text?.trim()
     ? answer.fill_text
     : answer?.text?.trim()
       ? answer.text
       : "解答未登録";
-  const visible = open || allVisible;
+  const plainAnswer = markupPlainText(reserve);
+  const known = Boolean(context.study?.knownBlanks[segment.id]);
+  const stars = Math.max(0, Math.min(3, segment.stars ?? 0));
   const letters = useMemo(() => {
-    // Keep combining characters together. Long user-authored answers use a single
-    // fading run rather than creating an unbounded set of animated elements.
+    if (/[\*{}]/.test(reserve)) return null;
     const parts: string[] = [];
-    const characters = graphemes ? graphemes.segment(reserve) : reserve.replace(/\r\n/g, "\n");
+    const characters = graphemes
+      ? graphemes.segment(reserve)
+      : reserve.replace(/\r\n/g, "\n");
     for (const part of characters) {
       if (parts.length === 36) return null;
       parts.push(typeof part === "string" ? part : part.segment);
@@ -74,80 +176,165 @@ function Blank({
   }, [reserve]);
   return (
     <span
-      className="blank-wrap"
+      className={`blank-wrap ${known ? "is-known" : ""}`}
       style={{
-        display: "inline-block",
+        display: "inline-flex",
         maxWidth: "100%",
         verticalAlign: "baseline",
       }}
+      data-blank-id={segment.id}
     >
+      <span className="blank-slot">
+        <button
+          ref={anchor}
+          type="button"
+          className={`blank inline-answer ${bulk ? "bulk-visible" : ""} ${visible ? "is-open is-revealed" : ""} ${forced ? "force-hidden" : ""}`}
+          data-revealed={visible}
+          aria-label={
+            visible
+              ? `解答：${plainAnswer}。タップして隠す`
+              : `空欄の解答を表示、重要度${stars}`
+          }
+          aria-description={
+            visible && answer?.text?.trim() && answer.text !== reserve
+              ? `解答全文：${markupPlainText(answer.text)}`
+              : undefined
+          }
+          aria-expanded={visible}
+          onClick={toggle}
+          onContextMenu={(event) => {
+            if (context.onStudyChange) {
+              event.preventDefault();
+              toggleForced();
+            }
+          }}
+          style={{
+            ...segmentStyle(segment.style),
+            maxWidth: "100%",
+            position: "relative",
+            verticalAlign: "baseline",
+          }}
+        >
+          <span
+            className="blank-reserve"
+            aria-hidden="true"
+            style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+          >
+            {letters ? (
+              letters.map((letter, index) =>
+                /[\r\n]/.test(letter) ? (
+                  <br key={index} />
+                ) : (
+                  <span
+                    className="blank-letter"
+                    key={index}
+                    style={
+                      { "--letter-index": Math.min(index, 12) } as CSSProperties
+                    }
+                  >
+                    {letter}
+                  </span>
+                ),
+              )
+            ) : (
+              <span className="blank-letter blank-run">
+                <Markup text={reserve} id={segment.id} interactive={false} />
+              </span>
+            )}
+          </span>
+          <span
+            className="blank-stars"
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {"★".repeat(stars) || "…"}
+          </span>
+        </button>
+        <span className="blank-importance" aria-label={`空欄の重要度 ${stars}`}>
+          ★{stars}
+        </span>
+      </span>
+      {context.onStudyChange && (
+        <button
+          type="button"
+          className="blank-known"
+          aria-label={known ? "この空欄の○を外す" : "この空欄に○を付ける"}
+          aria-pressed={known}
+          onClick={() =>
+            context.onStudyChange?.({
+              knownBlanks: {
+                ...context.study?.knownBlanks,
+                [segment.id]: !known,
+              },
+            })
+          }
+        >
+          <span aria-hidden="true">○</span>
+        </button>
+      )}
+      <FormatControls text={reserve} id={segment.id} visible={visible} />
+    </span>
+  );
+}
+
+function Red({
+  segment,
+  open,
+  allVisible,
+  onToggle,
+}: {
+  segment: Segment;
+  open: boolean;
+  allVisible: boolean;
+  onToggle: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const { visible, toggle, forced, toggleForced, context } =
+    useSegmentVisibility(ref, segment.id, "red", open, allVisible, onToggle);
+  return (
+    <span className="red-wrap">
       <button
+        ref={ref}
         type="button"
-        className={`blank inline-answer ${allVisible ? "bulk-visible" : ""} ${open ? "is-open" : ""} ${visible ? "is-revealed" : ""}`}
-        data-revealed={visible}
-        aria-label={
-          allVisible
-            ? `解答：${reserve}`
-            : visible
-              ? `${answer ? `解答：${reserve}` : "解答未登録"}。タップして隠す`
-              : `空欄の解答を表示、重要度${segment.stars ?? 0}`
-        }
-        aria-description={
-          visible && answer?.text?.trim() && answer.text !== reserve
-            ? `解答全文：${answer.text}`
-            : undefined
-        }
-        aria-expanded={visible}
-        onClick={onToggle}
+        className={`red-segment ${visible ? "revealed" : "masked"} ${forced ? "force-hidden" : ""}`}
+        data-segment-id={segment.id}
         style={{
           ...segmentStyle(segment.style),
-          maxWidth: "100%",
-          position: "relative",
-          verticalAlign: "baseline",
+          color: visible ? "var(--red, #a53636)" : "transparent",
+        }}
+        aria-label={
+          visible
+            ? `${markupPlainText(segment.text ?? "")}を隠す`
+            : "赤字を表示"
+        }
+        aria-pressed={visible}
+        onClick={toggle}
+        onContextMenu={(event) => {
+          if (context.onStudyChange) {
+            event.preventDefault();
+            toggleForced();
+          }
         }}
       >
-        <span
-          className="blank-reserve"
-          aria-hidden="true"
-          style={{
-            whiteSpace: "pre-wrap",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {letters ? (
-            letters.map((letter, index) =>
-              /[\r\n]/.test(letter) ? (
-                <br key={index} />
-              ) : (
-                <span
-                  className="blank-letter"
-                  key={index}
-                  style={
-                    { "--letter-index": Math.min(index, 12) } as CSSProperties
-                  }
-                >
-                  {letter}
-                </span>
-              ),
-            )
-          ) : (
-            <span className="blank-letter blank-run">{reserve}</span>
-          )}
-        </span>
-        <span
-          className="blank-stars"
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {"★".repeat(Math.max(0, Math.min(3, segment.stars ?? 0))) || "…"}
+        <span aria-hidden={!visible}>
+          <Markup
+            text={segment.text ?? ""}
+            id={segment.id}
+            interactive={false}
+          />
         </span>
       </button>
+      <FormatControls
+        text={segment.text ?? ""}
+        id={segment.id}
+        visible={visible}
+      />
     </span>
   );
 }
@@ -162,9 +349,7 @@ export function Segments({
   return (
     <>
       {segments.map((segment) => {
-        const style = segmentStyle(segment.style);
         if (segment.type === "blank") {
-          // Resolve by the explicit answer ID only; never use position or infer another question's answer.
           const answer = answers.find(
             (candidate) =>
               candidate.id === segment.answer_id &&
@@ -183,30 +368,19 @@ export function Segments({
         }
         if (segment.type === "line_break" || segment.type === "break")
           return <br key={segment.id} />;
-        if (segment.type === "red_text" || segment.style?.color === "red") {
-          const visible = allVisible || revealed.has(segment.id);
+        if (segment.type === "red_text" || segment.style?.color === "red")
           return (
-            <button
+            <Red
               key={segment.id}
-              type="button"
-              className={`red-segment ${visible ? "revealed" : "masked"}`}
-              style={{
-                ...style,
-                color: visible ? "var(--red, #a53636)" : "transparent",
-              }}
-              aria-label={
-                visible ? `${segment.text ?? ""}を隠す` : "赤字を表示"
-              }
-              aria-pressed={visible}
-              onClick={() => onToggle(segment.id)}
-            >
-              <span aria-hidden={!visible}>{segment.text ?? ""}</span>
-            </button>
+              segment={segment}
+              open={revealed.has(segment.id)}
+              allVisible={allVisible}
+              onToggle={() => onToggle(segment.id)}
+            />
           );
-        }
         return (
-          <span key={segment.id} style={style}>
-            {segment.text ?? ""}
+          <span key={segment.id} style={segmentStyle(segment.style)}>
+            <Markup text={segment.text ?? ""} id={segment.id} />
           </span>
         );
       })}

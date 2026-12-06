@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import Sheet from "./Sheet";
+import TextMarkup from "./TextMarkup";
 import type { Answer, Note, Question, Segment } from "./model";
 
 type Props = {
@@ -27,6 +29,8 @@ export default function Editor({
   const [error, setError] = useState("");
   const [dirty, setDirty] = useState(false);
   const selection = useRef<Record<string, [number, number]>>({});
+  const textareas = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  const [readings, setReadings] = useState<Record<string, string>>({});
   const uid = (kind: string) => `${question.id}-${kind}-${crypto.randomUUID()}`;
   const segmentsAt = (place: Place) =>
     place.note
@@ -141,6 +145,31 @@ export default function Editor({
     if (end < text.length)
       pieces.push({ ...segment, id: uid("t"), text: text.slice(end) });
     replaceSegment(place, segment.id, pieces);
+  }
+  function formatSelection(place: Place, segment: Segment, kind: "bold" | "marker" | "ruby") {
+    const [start, end] = selection.current[segment.id] ?? [0, 0];
+    const text = segment.text ?? "";
+    if (start === end) {
+      setError("書式を付ける文字を入力欄で選択してください。");
+      return;
+    }
+    const selected = text.slice(start, end);
+    const reading = readings[segment.id]?.trim() ?? "";
+    if (kind === "ruby" && (!reading || /[{}|\r\n]/.test(reading))) {
+      setError("ふりがなを入力してください。記号 { } | と改行は使えません。");
+      return;
+    }
+    const replacement = kind === "ruby"
+      ? `{${selected}|${reading}}`
+      : kind === "marker" ? `**${selected}**` : `*${selected}*`;
+    changeSegment(place, segment.id, { text: text.slice(0, start) + replacement + text.slice(end) });
+    setError("");
+    selection.current[segment.id] = [start, start + replacement.length];
+    requestAnimationFrame(() => {
+      const textarea = textareas.current[segment.id];
+      textarea?.focus({ preventScroll: true });
+      textarea?.setSelectionRange(start, start + replacement.length);
+    });
   }
   function deleteSegment(place: Place, segment: Segment) {
     if (segment.type === "blank" && segment.answer_id)
@@ -399,6 +428,10 @@ export default function Editor({
                           }
                         />
                       </label>
+                      <div className="editor-preview">
+                        <span className="editor-preview-label">空欄の表示</span>
+                        <TextMarkup text={answer.fill_text?.trim() ? answer.fill_text : answer.text} segmentId={segment.id} />
+                      </div>
                       <small>
                         例：本文に「万年前」がある場合、解答「700万年前」に対して空欄は「700」。空欄を赤字へ戻すと、この文字を使います。
                       </small>
@@ -420,6 +453,7 @@ export default function Editor({
                     文字（改行も保存されます）
                     <textarea
                       rows={3}
+                      ref={(element) => { textareas.current[segment.id] = element; }}
                       value={segment.text ?? ""}
                       onSelect={(event) => {
                         selection.current[segment.id] = [
@@ -434,6 +468,22 @@ export default function Editor({
                       }
                     />
                   </label>
+                  <div className="inline-format-tools" aria-label="選択した文字の書式">
+                    <button type="button" onClick={() => formatSelection(place, segment, "bold")}>太字にする</button>
+                    <button type="button" onClick={() => formatSelection(place, segment, "marker")}>マーカーを引く</button>
+                  </div>
+                  <div className="ruby-tools">
+                    <label>ふりがな
+                      <input aria-label={`部分${index + 1}のふりがな`} placeholder="ひらがなで入力"
+                        value={readings[segment.id] ?? ""}
+                        onChange={(event) => setReadings(current => ({ ...current, [segment.id]: event.target.value }))} />
+                    </label>
+                    <button type="button" onClick={() => formatSelection(place, segment, "ruby")}>選択文字に付ける</button>
+                  </div>
+                  <div className="editor-preview">
+                    <span className="editor-preview-label">表示プレビュー</span>
+                    <TextMarkup text={segment.text ?? ""} segmentId={segment.id} />
+                  </div>
                   <div className="editor-row selection-tools">
                     <span>選択した文字を</span>
                     <button
@@ -563,31 +613,19 @@ export default function Editor({
     );
   }
   return (
-    <div
-      className="modal-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) close();
-      }}
+    <Sheet title={`問題 ${question.printed_number} を編集`} className="editor" onClose={close} closeLabel="編集を閉じる"
+      footer={<>
+        {error && <p className="error save-error" role="alert">{error}</p>}
+        <button type="button" onClick={close}>キャンセル</button>
+        <button type="button" className="primary" onClick={save}>変更を保存</button>
+      </>}
     >
-      <section
-        className="modal editor"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="editor-title"
-      >
-        <div className="modal-header">
-          <div>
-            <small>原本を残したまま、自分の教材へ</small>
-            <h2 id="editor-title">問題 {question.printed_number} を編集</h2>
-          </div>
-          <button type="button" aria-label="編集を閉じる" onClick={close}>
-            閉じる
-          </button>
-        </div>
-        <div className="modal-body">
-          <p className="muted">
-            問題ID・間違い履歴は維持されます。文字を選択すると、その範囲だけ赤字や空欄へ変更できます。
-          </p>
+          <details className="editor-markup-guide">
+            <summary>太字・マーカー・ふりがなの書き方</summary>
+            <div><code>*テキスト*</code> で太字、<code>**テキスト**</code> でマーカー。本文のマーカーをタップすると6色から選べます。</div>
+            <div><code>{"{漢字|かんじ}"}</code> でふりがな。文字を選んで上の操作から付けることもできます。</div>
+            <div>記号をそのまま表示するときは <code>{"\\*"}</code> のように、前に半角の <code>{"\\"}</code> を入れます。</div>
+          </details>
           <details className="original">
             <summary>原文と元の解答を確認</summary>
             <p style={{ whiteSpace: "pre-wrap" }}>
@@ -666,21 +704,6 @@ export default function Editor({
           <button type="button" onClick={addNote}>
             ＋ 補足説明を追加
           </button>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-        <div className="modal-footer">
-          <button type="button" onClick={close}>
-            キャンセル
-          </button>
-          <button type="button" className="primary" onClick={save}>
-            変更を保存
-          </button>
-        </div>
-      </section>
-    </div>
+    </Sheet>
   );
 }

@@ -1,9 +1,9 @@
 import type { AppTheme } from "./store";
 const HINT_KEY = "itimonittou-theme";
 const colors: Record<AppTheme, string> = {
-  classic: "#183d39",
-  "aqua-dark": "#002e38",
-  "aqua-light": "#f1f1f7",
+  classic: "#ffffff",
+  "aqua-dark": "#14242c",
+  "aqua-light": "#ffffff",
 };
 export function applyTheme(theme: AppTheme) {
   document.documentElement.dataset.theme = theme;

@@ -1,0 +1,193 @@
+.inline-bold {
+  font-weight: 750;
+}
+mark.inline-marker {
+  color: inherit;
+  padding: 0.02em 0.04em;
+  border-radius: 0.08em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background-color: transparent;
+  background-image: linear-gradient(
+    transparent 46%,
+    var(--marker-paint) 46%,
+    var(--marker-paint) 92%,
+    transparent 92%
+  );
+}
+mark.inline-marker[role="button"] {
+  cursor: pointer;
+}
+.marker-yellow {
+  --marker-paint: #f4d65386;
+}
+.marker-green {
+  --marker-paint: #81c99b80;
+}
+.marker-blue {
+  --marker-paint: #80bbf080;
+}
+.marker-pink {
+  --marker-paint: #efa0b780;
+}
+.marker-purple {
+  --marker-paint: #c5a1e280;
+}
+.marker-orange {
+  --marker-paint: #f4b67490;
+}
+.question-text ruby,
+.note ruby,
+.editor-preview ruby {
+  ruby-position: over;
+}
+.question-text rt,
+.note rt,
+.editor-preview rt {
+  font-size: 0.53em;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+.marker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: #10192838;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px max(16px, env(safe-area-inset-bottom));
+  touch-action: none;
+}
+.marker-palette {
+  background: var(--paper, #fff);
+  color: var(--ink, #293a59);
+  border: 1px solid var(--rule, #d8dde5);
+  border-radius: 18px;
+  box-shadow: 0 12px 45px #0002;
+  padding: 14px;
+  width: min(100%, 430px);
+  animation: marker-palette-enter 160ms ease-out;
+}
+.marker-palette-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+.marker-palette-title button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+}
+.marker-color-options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.marker-color-options button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 9px 2px;
+  min-height: 60px;
+  font-size: 11px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+}
+.marker-color-options button[aria-pressed="true"] {
+  border-color: var(--accent, #293a59);
+}
+.marker-sample {
+  width: 25px;
+  height: 25px;
+  background: var(--marker-paint);
+  border-radius: 50%;
+}
+.editor-preview {
+  margin-top: 10px;
+  padding: 12px;
+  border-left: 2px solid var(--rule, #d8dde5);
+  background: var(--soft, #f6f7f8);
+  font-size: 16px;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor-preview-label {
+  color: var(--muted-ink, #627087);
+  font-size: 11px;
+  display: block;
+  margin-bottom: 6px;
+}
+.editor-markup-guide {
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--rule, #d8dde5);
+  line-height: 1.9;
+  font-size: 13px;
+  color: var(--muted-ink, #627087);
+}
+.editor-markup-guide summary {
+  min-height: 44px;
+  cursor: pointer;
+  display: list-item;
+  padding-top: 10px;
+}
+.editor-markup-guide code {
+  font-family: inherit;
+  color: var(--ink, #293a59);
+}
+.editor .inline-format-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.editor .inline-format-tools button {
+  min-height: 40px;
+  font-size: 13px;
+}
+.editor .ruby-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin: 8px 0 12px;
+}
+.editor .ruby-tools label {
+  flex: 1;
+  min-width: 130px;
+}
+.editor .ruby-tools input {
+  width: 100%;
+  min-height: 44px;
+}
+.editor .ruby-tools button {
+  min-height: 44px;
+  font-size: 13px;
+}
+@keyframes marker-palette-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marker-palette {
+    animation: none;
+  }
+}
+@media (max-width: 360px) {
+  .marker-color-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

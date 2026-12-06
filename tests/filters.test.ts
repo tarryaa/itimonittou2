@@ -201,6 +201,13 @@ describe("combined study filters", () => {
     s.filters.query = "新しい内容";
     expect(ids(s)).toEqual(["q1"]);
   });
+  it("searches across inline bold and marker boundaries as the displayed text", () => {
+    const formatted = question("q1");
+    formatted.source.segments = [{ id: "q1-t", type: "text", text: "*藤*原 **鎌**足" }];
+    const s = emptyState();
+    s.filters.query = "藤原 鎌足";
+    expect(filterQuestions([formatted], s, now).map((q) => q.id)).toEqual(["q1"]);
+  });
   it("inherits parent importance for a branch without changing the original null", () => {
     const branch = question("q4");
     branch.source.kind = "subquestion";
@@ -230,4 +237,74 @@ it("retains source tags and user tags together when filtering imported material"
   expect(filterQuestions(tagged, s, now).map((q) => q.id)).toEqual(["q1"]);
   s.filters.tag = "自分のタグ";
   expect(filterQuestions(tagged, s, now).map((q) => q.id)).toEqual(["q1"]);
+});
+
+describe("blank importance and hidden study questions", () => {
+  function material() {
+    const rows = [question("q1", "古代", 3), question("q2", "古代", 1), question("q3", "古代", 0)];
+    rows[0].source.segments = [{ id: "q1-blank", type: "blank", stars: 1 }];
+    rows[1].source.segments = [{ id: "q2-blank", type: "blank", stars: 3 }];
+    rows[2].source.notes = [{ id: "q3-note", segments: [{ id: "q3-note-blank", type: "blank", stars: 2 }] }];
+    return rows;
+  }
+
+  it("uses the stars of actual body and note blanks when blank importance is selected", () => {
+    const rows = material();
+    const s = emptyState();
+    s.filters = { ...defaultFilters, stars: "2+", importanceTarget: "blank" };
+    expect(filterQuestions(rows, s, now).map((q) => q.id)).toEqual(["q2", "q3"]);
+    s.filters.importanceTarget = "question";
+    expect(filterQuestions(rows, s, now).map((q) => q.id)).toEqual(["q1"]);
+  });
+
+  it("requires a matching blank and combines its importance with the other filters", () => {
+    const rows = material();
+    rows[0].source.segments = [];
+    rows[1].source.segments.push({ id: "q2-second", type: "blank", stars: 2 });
+    const s = state();
+    s.filters = { ...defaultFilters, stars: "2", importanceTarget: "blank", minMistakes: 1 };
+    expect(filterQuestions(rows, s, now).map((q) => q.id)).toEqual(["q2"]);
+  });
+
+  it("honors changed and removed blank stars from the saved edit", () => {
+    const rows = material();
+    const s = emptyState();
+    s.filters = { ...defaultFilters, stars: "2+", importanceTarget: "blank" };
+    s.edits.q2 = { question: { ...rows[1].source, segments: [{ id: "q2-blank", type: "blank", stars: 1 }] }, answers: [] };
+    s.edits.q3 = { question: { ...rows[2].source, notes: [] }, answers: [] };
+    expect(filterQuestions(rows, s, now)).toEqual([]);
+    expect(rows[1].source.segments[0].stars).toBe(3);
+    expect(rows[2].source.notes).toHaveLength(1);
+  });
+
+  it("omits both hiding levels by default and allows each level to be retrieved", () => {
+    const s = state();
+    s.study = { hidden: { q1: "paused", q2: "mastered" }, knownBlanks: {}, forceHidden: {}, markerColors: {} };
+    const records = structuredClone(s.mistakes);
+    expect(ids(s)).toEqual(["q3"]);
+    s.filters.hiddenMode = "all";
+    expect(ids(s)).toEqual(["q1", "q2", "q3"]);
+    s.filters.hiddenMode = "paused";
+    expect(ids(s)).toEqual(["q1"]);
+    s.filters.hiddenMode = "mastered";
+    expect(ids(s)).toEqual(["q2"]);
+    expect(s.mistakes).toEqual(records);
+  });
+
+  it("keeps hidden questions out even when attention marks bypass history criteria", () => {
+    const s = state();
+    s.study = { hidden: { q3: "paused" }, knownBlanks: {}, forceHidden: {}, markerColors: {} };
+    s.flags.q3 = true;
+    s.filters = { ...defaultFilters, minMistakes: 99, flagMode: "include" };
+    expect(ids(s)).toEqual([]);
+    s.filters.hiddenMode = "all";
+    expect(ids(s)).toEqual(["q3"]);
+  });
+
+  it("retains the fast path for legacy default filters without new optional keys", () => {
+    const s = emptyState();
+    delete s.filters.importanceTarget;
+    delete s.filters.hiddenMode;
+    expect(filterQuestions(questions, s, now)).toBe(questions);
+  });
 });

@@ -1,3 +1,4 @@
+import { markupPlainText } from "./text-markup";
 import type { StudyQuestion } from "./model";
 import type { UserState } from "./store";
 
@@ -6,6 +7,8 @@ export interface Filters {
   chapter: string;
   section: string;
   stars: string;
+  importanceTarget?: "question" | "blank";
+  hiddenMode?: "visible" | "all" | "paused" | "mastered";
   minMistakes: number;
   period: "" | "today" | "previous" | "7" | "30" | "all";
   flagMode: "" | "only" | "include";
@@ -18,6 +21,8 @@ export const defaultFilters: Filters = {
   chapter: "",
   section: "",
   stars: "",
+  importanceTarget: "question",
+  hiddenMode: "visible",
   minMistakes: 0,
   period: "",
   flagMode: "",
@@ -98,10 +103,14 @@ export function filterQuestions(
   now: Date = new Date(),
 ): StudyQuestion[] {
   const f = state.filters;
+  const importanceTarget = f.importanceTarget ?? "question";
+  const hiddenMode = f.hiddenMode ?? "visible";
+  const hidden = state.study?.hidden ?? {};
   if (
     Object.entries(defaultFilters).every(
-      ([key, value]) => f[key as keyof Filters] === value,
-    )
+      ([key, value]) => (f[key as keyof Filters] ?? value) === value,
+    ) &&
+    !Object.values(hidden).some((level) => level === "paused" || level === "mastered")
   )
     return questions;
   const needsHistory = f.minMistakes > 0 || f.period !== "";
@@ -127,28 +136,30 @@ export function filterQuestions(
     if (inPeriod) recent.add(event.questionId);
   }
   const query = f.query.trim().toLocaleLowerCase("ja-JP");
+  const atLeast = f.stars.endsWith("+");
+  const threshold = Number(atLeast ? f.stars.slice(0, -1) : f.stars);
+  const matchesStars = (stars: number | null | undefined) =>
+    stars !== null && stars !== undefined && (atLeast ? stars >= threshold : stars === threshold);
   return questions.filter((q) => {
     const source = state.edits[q.id]?.question ?? q.source;
+    const hiddenLevel = hidden[q.id];
+    if (hiddenMode === "visible" && hiddenLevel) return false;
+    if ((hiddenMode === "paused" || hiddenMode === "mastered") && hiddenLevel !== hiddenMode)
+      return false;
     if (f.era && q.era !== f.era) return false;
     if (f.chapter && q.chapter !== f.chapter) return false;
     if (f.section && q.section !== f.section) return false;
     if (f.stars !== "") {
-      const parent = source.parent_id
-        ? questionIndex.get(source.parent_id)
-        : undefined;
-      const stars =
-        source.importance_stars ??
-        (parent
-          ? (state.edits[parent.id]?.question ?? parent.source).importance_stars
-          : effectiveStars(q, questions, state));
-      const atLeast = f.stars.endsWith("+");
-      const threshold = Number(atLeast ? f.stars.slice(0, -1) : f.stars);
-      if (
-        stars === null ||
-        stars === undefined ||
-        (atLeast ? stars < threshold : stars !== threshold)
-      )
-        return false;
+      if (importanceTarget === "blank") {
+        const segments = [...source.segments, ...(source.notes ?? []).flatMap((note) => note.segments ?? [])];
+        if (!segments.some((segment) => segment.type === "blank" && matchesStars(segment.stars ?? 0)))
+          return false;
+      } else {
+        const parent = source.parent_id ? questionIndex.get(source.parent_id) : undefined;
+        const stars = source.importance_stars ??
+          (parent ? (state.edits[parent.id]?.question ?? parent.source).importance_stars : effectiveStars(q, questions, state));
+        if (!matchesStars(stars)) return false;
+      }
     }
     const flagged = Boolean(state.flags[q.id]);
     if (f.flagMode === "only" && !flagged) return false;
@@ -164,7 +175,7 @@ export function filterQuestions(
         .map((s) => s.text ?? "")
         .join("");
       if (
-        !`${texts} ${answerTexts} ${q.id} ${q.pageNumber}`
+        !`${markupPlainText(texts)} ${markupPlainText(answerTexts)} ${texts} ${answerTexts} ${q.id} ${q.pageNumber}`
           .toLocaleLowerCase("ja-JP")
           .includes(query)
       )

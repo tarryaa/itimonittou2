@@ -5,7 +5,7 @@ const choices: { id: ThemeChoice; label: string; description: string }[] = [
   {
     id: "classic",
     label: "栞（オリジナル）",
-    description: "落ち着いた緑と、紙のような読み心地。",
+    description: "白い紙と落ち着いた藍色。",
   },
   {
     id: "aqua-dark",

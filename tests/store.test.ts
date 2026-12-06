@@ -6,6 +6,7 @@ import {
   EMERGENCY_JOURNAL_KEY,
   EMERGENCY_SLICE_KEYS,
   emptyState,
+  emptyStudy,
   exportBackup,
   loadAppData,
   mergeDataset,
@@ -46,8 +47,98 @@ function learned() {
   };
   return state;
 }
+function personalized() {
+  const state = learned();
+  const question = original.questions[0];
+  const blank = question.segments.find((segment) => segment.type === "blank")!;
+  state.mistakes.push({
+    ...state.mistakes[0],
+    id: "m2",
+    at: "2026-12-06T09:12:34+09:00",
+  });
+  state.settings.reveal = { red: "show", blanks: "line", line: 0.55 };
+  state.study = {
+    ...emptyStudy(),
+    hidden: { [question.id]: "paused", [original.questions[1].id]: "mastered" },
+    knownBlanks: { [blank.id]: true },
+    forceHidden: { [question.notes[0].segments[0].id]: true },
+    markerColors: { [`${question.segments[0].id}:0`]: "purple" },
+  };
+  state.searchReturn = {
+    position: { id: original.questions[1].id, offset: -48 },
+    filters: { ...state.filters },
+  };
+  state.filters.query = "人類";
+  return state;
+}
 
 describe("backup protection and persistence", () => {
+  it("loads a published-app state with all mistake IDs and dates intact", async () => {
+    const legacy = learned();
+    delete legacy.filters.importanceTarget;
+    delete legacy.filters.hiddenMode;
+    const restored = validateBackup(exportBackup(original, legacy));
+    expect(restored.state.study).toBeUndefined();
+    expect(restored.state.searchReturn).toBeUndefined();
+    expect(restored.state.settings.reveal).toBeUndefined();
+    await saveState(restored.state);
+    const loaded = await loadAppData(original);
+    expect(loaded.state.mistakes).toEqual(legacy.mistakes);
+    expect(loaded.state.sessions).toEqual(legacy.sessions);
+    expect(loaded.state.edits).toEqual(legacy.edits);
+    expect(loaded.state.mistakes.filter((event) => event.questionId === legacy.mistakes[0].questionId)).toHaveLength(1);
+  });
+  it("roundtrips reveal rules, annotations and search return through restart, restore and undo", async () => {
+    const state = personalized();
+    await saveState(state);
+    const loaded = await loadAppData(original);
+    expect(loaded.state).toEqual(state);
+    const backup = exportBackup(original, loaded.state);
+    expect(validateBackup(backup).state).toEqual(state);
+    await restoreBackup(exportBackup(original, emptyState()));
+    expect((await loadAppData(original)).state.study).toBeUndefined();
+    await recoverBeforeRestore();
+    expect((await loadAppData(original)).state).toEqual(state);
+    await restoreBackup(backup);
+    const restored = await loadAppData(original);
+    expect(restored.state.study).toEqual(state.study);
+    expect(restored.state.settings.reveal).toEqual(state.settings.reveal);
+    expect(restored.state.searchReturn).toEqual(state.searchReturn);
+    expect(restored.state.mistakes).toEqual(state.mistakes);
+    expect(restored.state.mistakes.filter((event) => event.questionId === state.mistakes[0].questionId)).toHaveLength(2);
+  });
+  it("keeps annotation and mistake slices when saving only the search return preferences", async () => {
+    const state = personalized();
+    await saveState(state);
+    state.searchReturn = undefined;
+    state.position = { id: original.questions[2].id, offset: 32 };
+    await saveState(state, { changed: ["preferences"] });
+    const loaded = await loadAppData(original);
+    expect(loaded.state.searchReturn).toBeUndefined();
+    expect(loaded.state.position).toEqual(state.position);
+    expect(loaded.state.study).toEqual(state.study);
+    expect(loaded.state.mistakes).toEqual(state.mistakes);
+  });
+  it("retains annotations for original and deleted editor-created segments", () => {
+    const state = personalized();
+    const id = original.questions[0].id;
+    const deletedSegment = `${id}-t-deleted-edit`;
+    state.study!.forceHidden[deletedSegment] = true;
+    state.study!.markerColors[`${deletedSegment}:2`] = "blue";
+    expect(validateBackup(exportBackup(original, state)).state.study).toEqual(state.study);
+  });
+  it.each([
+    (state: ReturnType<typeof personalized>) => { state.study!.hidden.missing = "paused"; },
+    (state: ReturnType<typeof personalized>) => { state.study!.knownBlanks.missing = true; },
+    (state: ReturnType<typeof personalized>) => { state.study!.markerColors[`${original.questions[0].segments[0].id}:0`] = "invalid"; },
+    (state: ReturnType<typeof personalized>) => { state.study!.markerColors[`${original.questions[0].segments[0].id}:NaN`] = "green"; },
+    (state: ReturnType<typeof personalized>) => { state.settings.reveal!.line = 1.1; },
+    (state: ReturnType<typeof personalized>) => { state.searchReturn!.position.id = "missing"; },
+  ])("rejects corrupted new preferences before restoring (%#)", (corrupt) => {
+    const state = personalized();
+    corrupt(state);
+    expect(() => validateBackup(exportBackup(original, state))).toThrow();
+  });
   it("roundtrips original, overlay, per-event history, filters and anchor", () => {
     const state = learned();
     const restored = validateBackup(exportBackup(original, state));
@@ -256,6 +347,22 @@ describe("synchronous recovery journal", () => {
     expect(journal.value.mistakes).toHaveLength(1);
     await saving;
     expect(storage.getItem(EMERGENCY_SLICE_KEYS.learning)).toBeNull();
+  });
+  it("recovers new study and display preferences together with exact mistake records", async () => {
+    const pending = personalized();
+    const saving = saveState(pending);
+    const journals = Object.values(EMERGENCY_SLICE_KEYS).map(
+      (key) => [key, storage.getItem(key)!] as const,
+    );
+    await saving;
+    await saveState(emptyState());
+    for (const [key, journal] of journals) storage.setItem(key, journal);
+    const recovered = await loadAppData(original);
+    expect(recovered.state.study).toEqual(pending.study);
+    expect(recovered.state.searchReturn).toEqual(pending.searchReturn);
+    expect(recovered.state.settings.reveal).toEqual(pending.settings.reveal);
+    expect(recovered.state.mistakes).toEqual(pending.mistakes);
+    expect(recovered.state.sessions).toEqual(pending.sessions);
   });
 
   it("recovers an uncommitted state on restart without changing the source", async () => {

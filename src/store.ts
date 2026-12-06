@@ -24,6 +24,21 @@ export interface Position {
   offset: number;
 }
 export type AppTheme = "classic" | "aqua-dark" | "aqua-light";
+export type RevealMode = "tap" | "show" | "line";
+export interface RevealSettings {
+  red: RevealMode;
+  blanks: RevealMode;
+  line: number;
+}
+export interface StudyState {
+  hidden: Record<string, "paused" | "mastered">;
+  knownBlanks: Record<string, boolean>;
+  forceHidden: Record<string, boolean>;
+  markerColors: Record<string, string>;
+}
+export function emptyStudy(): StudyState {
+  return { hidden: {}, knownBlanks: {}, forceHidden: {}, markerColors: {} };
+}
 export interface UserState {
   mistakes: Mistake[];
   flags: Record<string, boolean>;
@@ -31,8 +46,10 @@ export interface UserState {
   sessions: Session[];
   filters: Filters;
   position?: Position;
-  settings: { fontSize: number; theme?: AppTheme };
+  settings: { fontSize: number; theme?: AppTheme; reveal?: RevealSettings };
   edits: Record<string, QuestionEdit>;
+  study?: StudyState;
+  searchReturn?: { position: Position; filters: Filters };
 }
 export interface AppData {
   dataset: Dataset;
@@ -97,11 +114,13 @@ function sliceValue(state: UserState, slice: StateSlice): unknown {
       sessions: state.sessions,
       flags: state.flags,
       tags: state.tags,
+      ...(state.study !== undefined ? { study: state.study } : {}),
     };
   return {
     filters: state.filters,
     position: state.position,
     settings: state.settings,
+    searchReturn: state.searchReturn,
     // This bounded copy protects newly viewed questions without rewriting mistakes.
     sessionProgress: state.sessions.length
       ? {
@@ -124,6 +143,9 @@ function applyPreferences(
       ? { theme: "classic", ...value.settings }
       : state.settings,
     ...(Object.hasOwn(value, "position") ? { position: value.position } : {}),
+    ...(Object.hasOwn(value, "searchReturn")
+      ? { searchReturn: value.searchReturn }
+      : {}),
   };
   const progress = value.sessionProgress;
   if (progress !== undefined) {
@@ -249,6 +271,9 @@ export async function loadAppData(initial: Dataset): Promise<AppData> {
     settings: { fontSize: 17, theme: "classic", ...preferences?.settings },
     ...(preferences?.position !== undefined
       ? { position: preferences.position }
+      : {}),
+    ...(preferences?.searchReturn !== undefined
+      ? { searchReturn: preferences.searchReturn }
       : {}),
   };
   const mergeStoredProgress = (candidate: UserState): UserState => {
@@ -396,6 +421,87 @@ function uniqueIds(values: Array<{ id: string }>, name: string) {
     `${name}のIDが重複しています。`,
   );
 }
+function validateFilters(value: unknown): asserts value is Filters {
+  check(
+    object(value) &&
+      ["era", "chapter", "section", "stars", "tag", "query"].every(
+        (key) => typeof value[key] === "string",
+      ) &&
+      ["", "0", "1", "2", "3", "1+", "2+"].includes(value.stars) &&
+      Number.isInteger(value.minMistakes) &&
+      value.minMistakes >= 0 &&
+      ["", "today", "previous", "7", "30", "all"].includes(value.period) &&
+      ["", "only", "include"].includes(value.flagMode) &&
+      (value.importanceTarget === undefined ||
+        ["question", "blank"].includes(value.importanceTarget)) &&
+      (value.hiddenMode === undefined ||
+        ["visible", "all", "paused", "mastered"].includes(value.hiddenMode)),
+    "絞り込み条件が不正です。",
+  );
+}
+function validatePosition(
+  value: unknown,
+  questionIds: Set<string>,
+): asserts value is Position {
+  check(
+    object(value) && questionIds.has(value.id) && Number.isFinite(value.offset),
+    "閲覧位置が不正です。",
+  );
+}
+function validateStudy(
+  value: unknown,
+  dataset: Dataset,
+  edits: Map<string, Question>,
+  questionIds: Set<string>,
+) {
+  check(object(value), "個別の学習設定が不正です。");
+  for (const key of ["hidden", "knownBlanks", "forceHidden", "markerColors"])
+    check(
+      object(value[key]) && Object.keys(value[key]).length <= 100000,
+      "個別の学習設定が不正です。",
+    );
+  const segmentIds = new Set<string>();
+  for (const question of [...dataset.questions, ...edits.values()]) {
+    for (const segment of [
+      ...question.segments,
+      ...question.notes.flatMap((note) => note.segments),
+    ])
+      segmentIds.add(segment.id);
+  }
+  for (const answer of dataset.answers) segmentIds.add(answer.blank_id);
+  for (const extra of dataset.page_extras ?? [])
+    for (const segment of extra.segments ?? []) segmentIds.add(segment.id);
+  const prefixes = [...questionIds].map((id) => `${id}-`);
+  // The editor creates question-prefixed IDs. Retain their annotations after a
+  // segment is deleted, so saving a later edit never makes a backup unrestorable.
+  const validSegmentId = (id: string) =>
+    id.length > 0 &&
+    id.length <= 512 &&
+    (segmentIds.has(id) || prefixes.some((prefix) => id.startsWith(prefix)));
+  for (const [id, level] of Object.entries(value.hidden))
+    check(
+      questionIds.has(id) && ["paused", "mastered"].includes(level as string),
+      "非表示設定の問題IDまたは段階が不正です。",
+    );
+  for (const key of ["knownBlanks", "forceHidden"])
+    for (const [id, enabled] of Object.entries(value[key]))
+      check(
+        validSegmentId(id) && typeof enabled === "boolean",
+        "空欄・赤字の学習設定が不正です。",
+      );
+  const colors = ["yellow", "green", "blue", "pink", "purple", "orange"];
+  for (const [id, color] of Object.entries(value.markerColors)) {
+    const divider = id.lastIndexOf(":");
+    const index = id.slice(divider + 1);
+    check(
+      divider > 0 &&
+        validSegmentId(id.slice(0, divider)) &&
+        /^\d{1,5}$/.test(index) &&
+        colors.includes(color as string),
+      "マーカーの参照先または色が不正です。",
+    );
+  }
+}
 
 export function validateBackup(input: unknown): AppData {
   const data = typeof input === "string" ? JSON.parse(input) : input;
@@ -501,22 +607,9 @@ export function validateBackup(input: unknown): AppData {
       );
     }
   }
-  const f = s.filters;
-  check(
-    object(f) &&
-      ["era", "chapter", "section", "stars", "tag", "query"].every(
-        (k) => typeof f[k] === "string",
-      ) &&
-      ["", "0", "1", "2", "3", "1+", "2+"].includes(f.stars),
-    "絞り込み条件が不正です。",
-  );
-  check(
-    Number.isInteger(f.minMistakes) &&
-      f.minMistakes >= 0 &&
-      ["", "today", "previous", "7", "30", "all"].includes(f.period) &&
-      ["", "only", "include"].includes(f.flagMode),
-    "絞り込み条件が不正です。",
-  );
+  validateFilters(s.filters);
+  if (s.study !== undefined)
+    validateStudy(s.study, dataset, editedQuestions, questionIds);
   check(
     object(s.settings) &&
       Number.isFinite(s.settings.fontSize) &&
@@ -529,13 +622,24 @@ export function validateBackup(input: unknown): AppData {
       ["classic", "aqua-dark", "aqua-light"].includes(s.settings.theme),
     "テーマ設定が不正です。",
   );
-  if (s.position !== undefined)
+  if (s.settings.reveal !== undefined) {
+    const reveal = s.settings.reveal;
     check(
-      object(s.position) &&
-        questionIds.has(s.position.id) &&
-        Number.isFinite(s.position.offset),
-      "閲覧位置が不正です。",
+      object(reveal) &&
+        ["tap", "show", "line"].includes(reveal.red) &&
+        ["tap", "show", "line"].includes(reveal.blanks) &&
+        Number.isFinite(reveal.line) &&
+        reveal.line >= 0.2 &&
+        reveal.line <= 0.8,
+      "赤字・空欄の表示設定が不正です。",
     );
+  }
+  if (s.position !== undefined) validatePosition(s.position, questionIds);
+  if (s.searchReturn !== undefined) {
+    check(object(s.searchReturn), "検索前の位置設定が不正です。");
+    validatePosition(s.searchReturn.position, questionIds);
+    validateFilters(s.searchReturn.filters);
+  }
   return structuredClone({
     dataset,
     state: {
@@ -580,11 +684,17 @@ export function restoreBackup(input: unknown): Promise<AppData> {
           sessions: s.sessions,
           flags: s.flags,
           tags: s.tags,
+          ...(s.study !== undefined ? { study: s.study } : {}),
         },
         "current",
       ),
       preferences.put(
-        { filters: s.filters, position: s.position, settings: s.settings },
+        {
+          filters: s.filters,
+          position: s.position,
+          settings: s.settings,
+          searchReturn: s.searchReturn,
+        },
         "current",
       ),
     ]);

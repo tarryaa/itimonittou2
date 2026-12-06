@@ -1,0 +1,205 @@
+.study-filters {
+  --sheet-gap: 22px;
+  color: var(--ink, #293a59);
+  margin: -4px 0;
+}
+.study-filters .filters-scroll {
+  display: grid;
+  gap: var(--sheet-gap);
+}
+.study-filters .filter-group h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted-ink, #667085);
+}
+.study-filters .filter-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+.study-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink, #293a59);
+}
+.study-filters .filter-wide {
+  grid-column: 1 / -1;
+}
+.study-filters label small {
+  color: var(--muted-ink, #667085);
+  line-height: 1.6;
+  font-size: 12px;
+  font-weight: 400;
+}
+.study-filters input,
+.study-filters select,
+.chapter-tools select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink, #293a59);
+  background: var(--paper, #fff);
+  border: 1px solid var(--rule, #dce1e8);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.study-filters .filter-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.study-filters .filter-shortcuts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 12px;
+  min-height: 44px;
+  font-size: 13px;
+  border-radius: 7px;
+  background: var(--paper, #fff);
+  border: 1px solid var(--rule, #dce1e8);
+  color: var(--ink, #293a59);
+}
+.study-filters .filter-shortcuts button[aria-pressed="true"] {
+  background: var(--ink, #293a59);
+  border-color: var(--ink, #293a59);
+  color: var(--paper, #fff);
+}
+.study-filters .filter-search-field {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.study-filters .filter-search-field svg {
+  position: absolute;
+  left: 13px;
+  color: var(--muted-ink, #667085);
+  pointer-events: none;
+}
+.study-filters .filter-search-field input {
+  padding-left: 40px;
+}
+.study-filters .filters-footer {
+  position: sticky;
+  bottom: -20px;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px 0 calc(12px + env(safe-area-inset-bottom));
+  margin-top: 16px;
+  background: var(--paper, #fff);
+  border-top: 1px solid var(--rule, #dce1e8);
+}
+.study-filters .filters-footer button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.study-filters .filter-reset {
+  background: var(--paper, #fff);
+  border-color: var(--rule, #dce1e8);
+  color: var(--muted-ink, #667085);
+}
+.study-filters .filter-apply {
+  flex: 1;
+  color: var(--paper, #fff);
+  background: var(--ink, #293a59);
+  border-color: var(--ink, #293a59);
+}
+.chapter-index {
+  color: var(--ink, #293a59);
+}
+.chapter-tools {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule, #dce1e8);
+}
+.chapter-tools p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted-ink, #667085);
+  margin: 0 0 12px;
+}
+.chapter-tools label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chapter-tools select {
+  flex: 1;
+}
+.chapter-scroll {
+  max-height: min(60dvh, 650px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.chapter-section h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 20px 0 10px;
+  color: var(--muted-ink, #667085);
+  background: var(--paper, #fff);
+  font-size: 12px;
+  font-weight: 650;
+}
+.chapter-index .contents-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  min-height: 65px;
+  padding: 12px 8px 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule, #dce1e8);
+  border-radius: 0;
+  background: var(--paper, #fff);
+  color: var(--ink, #293a59);
+}
+.chapter-index .contents-row[aria-current="location"] {
+  box-shadow: inset 3px 0 var(--accent, #b75b46);
+  padding-left: 10px;
+  background: var(--soft, #f3f5f8);
+}
+.chapter-index .chapter-page {
+  font-size: 12px;
+  color: var(--muted-ink, #667085);
+  font-variant-numeric: tabular-nums;
+}
+.chapter-index .chapter-name {
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 600;
+}
+.chapter-index .chapter-name small {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--muted-ink, #667085);
+}
+@media (max-width: 360px) {
+  .study-filters .filter-shortcuts button {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .study-filters .filter-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

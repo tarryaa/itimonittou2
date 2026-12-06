@@ -21,10 +21,10 @@ html body .blank.inline-answer {
   max-width: 100%;
   min-width: 2.7em;
   min-height: 1.65em;
-  padding: 0 .32em;
-  margin: 2px .1em;
+  padding: 0 0.32em;
+  margin: 2px 0.1em;
   border: 1px solid transparent;
-  border-radius: .28em;
+  border-radius: 0.28em;
   background: transparent;
   color: var(--slot-ink);
   font: inherit;
@@ -57,7 +57,9 @@ html body .blank.inline-answer::before {
   opacity: 1;
   transform: scaleX(1);
   transform-origin: right center;
-  transition: opacity 160ms ease, transform 260ms cubic-bezier(.22, .8, .25, 1);
+  transition:
+    opacity 160ms ease,
+    transform 260ms cubic-bezier(0.22, 0.8, 0.25, 1);
   pointer-events: none;
 }
 html body .blank.inline-answer::after {
@@ -66,7 +68,12 @@ html body .blank.inline-answer::after {
   inset: 0;
   z-index: 2;
   border-bottom: 1px solid var(--slot-accent);
-  background: linear-gradient(110deg, transparent 15%, var(--slot-sheen) 48%, transparent 76%);
+  background: linear-gradient(
+    110deg,
+    transparent 15%,
+    var(--slot-sheen) 48%,
+    transparent 76%
+  );
   opacity: 0;
   transform: translateX(-115%);
   pointer-events: none;
@@ -80,9 +87,11 @@ html body .blank.inline-answer .blank-letter {
   display: inline-block;
   white-space: pre;
   opacity: 0;
-  transform: translateY(.3em) rotateX(-55deg) scale(.94);
+  transform: translateY(0.3em) rotateX(-55deg) scale(0.94);
   transform-origin: center 85%;
-  transition: opacity 110ms ease, transform 180ms cubic-bezier(.4, 0, .4, 1);
+  transition:
+    opacity 110ms ease,
+    transform 180ms cubic-bezier(0.4, 0, 0.4, 1);
 }
 /* A large custom answer wraps naturally and fades as one run. */
 html body .blank.inline-answer .blank-run {
@@ -95,17 +104,19 @@ html body .blank.inline-answer .blank-stars {
   opacity: 1;
   color: var(--slot-accent);
   transform: translateY(0) scale(1);
-  transition: opacity 130ms ease, transform 200ms cubic-bezier(.4, 0, .4, 1);
+  transition:
+    opacity 130ms ease,
+    transform 200ms cubic-bezier(0.4, 0, 0.4, 1);
   pointer-events: none;
 }
 html body .blank.inline-answer.is-revealed::before {
   opacity: 0;
-  transform: scaleX(.08);
+  transform: scaleX(0.08);
   transition-duration: 200ms, 360ms;
 }
 html body .blank.inline-answer.is-revealed .blank-stars {
   opacity: 0;
-  transform: translateY(-.25em) scale(.8);
+  transform: translateY(-0.25em) scale(0.8);
 }
 html body .blank.inline-answer.is-revealed .blank-reserve {
   opacity: 1;
@@ -115,16 +126,27 @@ html body .blank.inline-answer.is-revealed .blank-letter {
   transform: translateY(0) rotateX(0) scale(1);
   transition-duration: 190ms, 370ms;
   transition-delay: calc(35ms + var(--letter-index, 0) * 14ms);
-  transition-timing-function: ease, cubic-bezier(.16, 1.3, .35, 1);
+  transition-timing-function: ease, cubic-bezier(0.16, 1.3, 0.35, 1);
 }
 html body .blank.inline-answer.is-open:not(.bulk-visible)::after {
-  animation: slot-glint 560ms cubic-bezier(.22, .7, .3, 1) both;
+  animation: slot-glint 560ms cubic-bezier(0.22, 0.7, 0.3, 1) both;
 }
 @keyframes slot-glint {
-  0%, 8% { opacity: 0; transform: translateX(-115%); }
-  32% { opacity: .55; }
-  72% { opacity: .32; }
-  100% { opacity: 0; transform: translateX(115%); }
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateX(-115%);
+  }
+  32% {
+    opacity: 0.55;
+  }
+  72% {
+    opacity: 0.32;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(115%);
+  }
 }
 /* Bulk reveal must stay immediate, including freshly mounted virtual rows. */
 html body .blank.inline-answer.bulk-visible::before,
@@ -144,4 +166,94 @@ html body .blank.inline-answer.bulk-visible .blank-stars {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Importance stays beside the slot after revealing the answer. */
+.blank-wrap {
+  align-items: baseline;
+  gap: 0;
+  padding-top: 0.28em;
+  padding-bottom: 0.28em;
+}
+.blank-slot {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+}
+.blank-importance {
+  position: absolute;
+  top: -0.65em;
+  right: 0.28em;
+  padding: 0 0.2em;
+  color: var(--muted-ink, var(--muted));
+  background: var(--paper, var(--theme-surface, #fff));
+  font:
+    600 10px/1.2 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+html body button.blank-known {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-ink, #758078);
+  border-radius: 6px;
+  font: 500 18px/1 sans-serif;
+  vertical-align: middle;
+}
+html body button.blank-known:hover {
+  background: var(--soft, #eff2ec);
+}
+html body button.blank-known[aria-pressed="false"] {
+  opacity: 0.42;
+}
+html body button.blank-known[aria-pressed="true"] {
+  color: var(--accent, #346359);
+  font-size: 24px;
+  font-weight: 700;
+}
+html body .blank.inline-answer.force-hidden::before {
+  border-style: dashed;
+}
+html body .red-segment.force-hidden.masked {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    #7a839014 4px 5px
+  );
+}
+html body .red-segment.masked .text-marker,
+html body .red-segment.masked mark {
+  background: transparent;
+  color: inherit;
+}
+html body .red-segment.masked rt {
+  color: transparent;
+}
+html body .blank.inline-answer .text-marker {
+  color: inherit;
+}
+
+.format-controls {
+  display: inline-flex;
+  gap: 0.2em;
+  padding-inline: 0.2em;
+  vertical-align: baseline;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.format-controls mark.inline-marker {
+  display: inline-block;
+  padding: 0.15em 0.3em;
+  line-height: 1.7;
+  border: 1px solid var(--rule, #d8dde5);
+  border-radius: 3px;
+  color: var(--ink, inherit);
 }

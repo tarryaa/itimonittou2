@@ -77,6 +77,11 @@ test("every theme uses an edge-to-edge reading surface with comfortable text gut
       expect(metrics.inset).toBeGreaterThanOrEqual(16);
       expect(metrics.radius).toBe("0px");
       expect(metrics.overflow).toBe(false);
+      for (const button of await page.locator(".bottom-nav > button").all()) {
+        const box = await button.boundingBox();
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+      }
       if (theme !== "aqua-dark") expect(metrics.color).toBe("rgb(255, 255, 255)");
     }
     expect(await page.locator("[data-qid]").count()).toBeLessThanOrEqual(40);

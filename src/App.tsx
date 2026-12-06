@@ -35,6 +35,7 @@ import type {
 } from "./model";
 import { normalizeDataset, parseDataset, validateDataset } from "./dataset";
 import {
+  emptyStudy,
   loadAppData,
   saveState,
   saveDataset,
@@ -45,20 +46,20 @@ import {
   recoverBeforeRestore,
 } from "./store";
 import type { UserState, Position, AppData, AppTheme } from "./store";
-import {
-  defaultFilters,
-  filterQuestions,
-  formatJapaneseDate,
-  effectiveTags,
-} from "./filters";
+import { defaultFilters, filterQuestions, formatJapaneseDate } from "./filters";
 import type { Filters } from "./filters";
 import Editor from "./Editor";
+import { ContentsSheet, FilterSheet } from "./StudySheets";
 import { Segments } from "./Segments";
 import { registerPwa } from "./pwa";
 import TableContent from "./TableContent";
 import VirtualBook, { type BookHandle } from "./VirtualBook";
+import Modal from "./Sheet";
 import ThemePicker from "./ThemePicker";
 import { applyTheme } from "./theme";
+import { StudyDisplayProvider } from "./RevealContext";
+import DisplaySettings from "./DisplaySettings";
+import type { StudyState, RevealSettings } from "./store";
 
 const uid = () => crypto.randomUUID();
 function documentPosition(): Position | undefined {
@@ -145,6 +146,7 @@ const QuestionCard = memo(function QuestionCard({
   const [revealed, setRevealed] = useState(new Set<string>());
   const q = edit?.question ?? item.source;
   const answers = edit?.answers ?? item.answers;
+  const branch = q.kind === "subquestion";
   useEffect(() => {
     if (!all) setRevealed((old) => (old.size ? new Set() : old));
   }, [all, edit]);
@@ -169,33 +171,35 @@ const QuestionCard = memo(function QuestionCard({
     <article
       ref={ref}
       data-qid={q.id}
-      className={`question ${q.kind === "subquestion" ? "subquestion" : ""}`}
+      className={`question study-question${branch ? " subquestion" : ""}`}
     >
       <div className="question-meta">
         <span className="q-number">
-          {q.kind === "subquestion"
-            ? `問${q.parent_printed_number || ""} · 枝問 ${q.printed_number}`
-            : `問 ${q.printed_number}`}
+          {branch && (
+            <span className="parent-number">問{q.parent_printed_number}</span>
+          )}
+          <span className="number-label">{branch ? "枝問" : "問"}</span>
+          <b>{q.printed_number}</b>
         </span>
-        <span
-          className="stars"
-          aria-label={`重要度 ${q.importance_stars ?? "未設定"}`}
-        >
-          {q.importance_stars == null
-            ? "枝問"
-            : q.importance_stars === 0
-              ? "★0"
-              : "★".repeat(q.importance_stars)}
-        </span>
-        <span className="page-number">p.{item.pageNumber}</span>
+        {q.importance_stars != null && (
+          <span className="stars" aria-label={`重要度 ${q.importance_stars}`}>
+            <span aria-hidden="true">
+              {"★".repeat(q.importance_stars)}
+              <span className="unfilled-stars">
+                {"☆".repeat(3 - q.importance_stars)}
+              </span>
+            </span>
+          </span>
+        )}
         {edit && <span className="edited">編集済</span>}
+        <span className="page-number">p.{item.pageNumber}</span>
         <button
-          className={`flag icon-button ${flagged ? "active" : ""}`}
-          aria-label="注意マーク"
-          aria-pressed={flagged}
-          onClick={() => onAction("flag", q.id)}
+          type="button"
+          className="more-button"
+          aria-label="問題の編集とタグ"
+          onClick={() => onAction("menu", q.id)}
         >
-          ！
+          <Ellipsis size={19} aria-hidden="true" />
         </button>
       </div>
       <div className="question-text">
@@ -237,9 +241,31 @@ const QuestionCard = memo(function QuestionCard({
         <ExtraContent key={e.id} extra={e} all={all} />
       ))}
       <div className="question-actions">
-        <div className="counter">
-          <span>間違い</span>
+        <button
+          type="button"
+          className={`flag${flagged ? " active" : ""}`}
+          aria-label="注意マーク"
+          aria-pressed={flagged}
+          onClick={() => onAction("flag", q.id)}
+        >
+          <span className="flag-symbol" aria-hidden="true">
+            !
+          </span>
+          {flagged ? "注意済" : "注意"}
+        </button>
+        <div className="counter" role="group" aria-label="間違いの記録">
           <button
+            type="button"
+            className="count-value"
+            aria-label="間違い履歴を開く"
+            onClick={() => onAction("history", q.id)}
+          >
+            <History size={15} aria-hidden="true" />
+            {count}
+          </button>
+          <button
+            type="button"
+            className="undo-mistake"
             aria-label="間違いを1回取り消す"
             disabled={!count}
             onClick={() => onAction("minus", q.id)}
@@ -247,63 +273,19 @@ const QuestionCard = memo(function QuestionCard({
             <Minus size={16} />
           </button>
           <button
-            className="count-value"
-            aria-label="間違い履歴を開く"
-            onClick={() => onAction("history", q.id)}
-          >
-            {count}
-          </button>
-          <button
+            type="button"
+            className="add-mistake"
             aria-label="間違いを1回記録"
             onClick={() => onAction("plus", q.id)}
           >
-            <Plus size={17} />
+            <Plus size={16} aria-hidden="true" />
+            間違えた
           </button>
         </div>
-        <button
-          className="more-button"
-          aria-label="問題の編集とタグ"
-          onClick={() => onAction("menu", q.id)}
-        >
-          <Ellipsis size={21} />
-        </button>
       </div>
     </article>
   );
 });
-function Modal({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className="modal-backdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="modal"
-      >
-        <header className="modal-header">
-          <h2>{title}</h2>
-          <button aria-label="閉じる" className="icon-button" onClick={onClose}>
-            <X />
-          </button>
-        </header>
-        <div className="modal-body">{children}</div>
-      </section>
-    </div>
-  );
-}
 function download(name: string, content: string) {
   const u = URL.createObjectURL(
     new Blob([content], { type: "application/json" }),
@@ -337,6 +319,8 @@ export default function App() {
   const [current, setCurrent] = useState("");
   const pending = useRef<Position | undefined>(undefined);
   const book = useRef<BookHandle>(null);
+  const editReturn = useRef<Position | undefined>(undefined);
+  const filterReturn = useRef<Position | undefined>(undefined);
   const initialized = useRef(false);
   const [draftFilters, setDraftFilters] = useState<Filters>({
     ...defaultFilters,
@@ -363,13 +347,15 @@ export default function App() {
       next.mistakes !== old.mistakes ||
       next.flags !== old.flags ||
       next.tags !== old.tags ||
+      next.study !== old.study ||
       next.sessions !== old.sessions
     )
       changed.push("learning");
     if (
       next.position !== old.position ||
       next.filters !== old.filters ||
-      next.settings !== old.settings
+      next.settings !== old.settings ||
+      next.searchReturn !== old.searchReturn
     )
       changed.push("preferences");
     if (changed.length)
@@ -435,19 +421,6 @@ export default function App() {
     const timer = setTimeout(() => setToast(""), 2600);
     return () => clearTimeout(timer);
   }, [toast]);
-  useEffect(() => {
-    if (!panel) return;
-    const prior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && panel !== "edit") setPanel("");
-    };
-    window.addEventListener("keydown", esc);
-    return () => {
-      document.body.style.overflow = prior;
-      window.removeEventListener("keydown", esc);
-    };
-  }, [panel]);
   const questions = useMemo(() => (data ? normalizeDataset(data) : []), [data]);
   const filtered = useMemo(
     () => (state ? filterQuestions(questions, state) : []),
@@ -459,6 +432,7 @@ export default function App() {
       state?.tags,
       state?.edits,
       state?.sessions,
+      state?.study?.hidden,
     ],
   );
   const counts = useMemo(() => {
@@ -575,6 +549,7 @@ export default function App() {
           flags: { ...s.flags, [id]: !s.flags[id] },
         }));
       if (["history", "menu"].includes(type)) {
+        editReturn.current = documentPosition();
         setTarget(id);
         setPanel(type);
       }
@@ -582,9 +557,43 @@ export default function App() {
     [updateState],
   );
   function applyFilters(f: Filters) {
-    pending.current = capture();
-    updateState((s) => ({ ...s, filters: f, position: pending.current }));
+    const before = stateRef.current!;
+    const position =
+      panel === "filters" ? (filterReturn.current ?? capture()) : capture();
+    const startingSearch =
+      !before.filters.query.trim() && Boolean(f.query.trim());
+    const endingSearch =
+      Boolean(before.filters.query.trim()) && !f.query.trim();
+    pending.current = endingSearch
+      ? (before.searchReturn?.position ?? position)
+      : position;
+    updateState((s) => ({
+      ...s,
+      filters: f,
+      position: pending.current,
+      searchReturn:
+        startingSearch && position
+          ? { position, filters: { ...before.filters } }
+          : endingSearch
+            ? undefined
+            : s.searchReturn,
+    }));
     setPanel("");
+  }
+  const changeStudy = useCallback(
+    (patch: Partial<StudyState>) => {
+      if (patch.hidden) pending.current = documentPosition();
+      updateState((s) => ({
+        ...s,
+        study: { ...emptyStudy(), ...s.study, ...patch },
+      }));
+    },
+    [updateState],
+  );
+  function restoreEditorPosition() {
+    const position = editReturn.current;
+    setPanel("");
+    if (position) requestAnimationFrame(() => book.current?.restore(position));
   }
   async function readFile(file: File, kind: "backup" | "dataset") {
     try {
@@ -686,10 +695,21 @@ export default function App() {
       return (
         <>
           {(!i || q.chapter !== filtered[i - 1].chapter) && (
-            <h2 className="chapter-heading">
-              <span>{q.era}</span>
-              {q.chapter}
-            </h2>
+            <div className="chapter-opening">
+              <div>
+                <span className="chapter-era">{q.era}</span>
+                <h2 className="chapter-heading">
+                  <span>第{q.source.chapter_number}章</span>
+                  {q.chapter}
+                </h2>
+              </div>
+              <img
+                src={`${import.meta.env.BASE_URL}art/chapter-landscape.webp`}
+                alt=""
+                width="220"
+                height="110"
+              />
+            </div>
           )}
           <QuestionCard
             item={q}
@@ -777,7 +797,7 @@ export default function App() {
               <BookOpen size={22} />
             </span>
             <span>
-              日本史の栞<small>一問一答 · STUDY NOTE</small>
+              日本史の栞<small>一問一答</small>
             </span>
           </a>
           <button
@@ -797,39 +817,45 @@ export default function App() {
           } as React.CSSProperties
         }
       >
-        <section className="intro">
-          <div className="eyebrow">積み重ねが、知識になる。</div>
-          <h1>今日も、一問ずつ。</h1>
-          <p>赤字・空欄をタップして、記憶を確かめましょう。</p>
-          <div className="study-status">
-            <span>
-              <span className="status-dot" />
-              学習中
-            </span>
-            <span>
-              {filtered.length.toLocaleString()} /{" "}
-              {questions.length.toLocaleString()} 問
-            </span>
-            <button onClick={() => setPanel("audit")}>
-              教材の校正状況 <ChevronRight size={13} />
-            </button>
-          </div>
-        </section>
         <div className="reading-bar">
-          <button onClick={() => setPanel("contents")}>
-            <Bookmark size={15} />
+          <button
+            onClick={() => setPanel("contents")}
+            aria-label="時代・章を選ぶ"
+          >
+            <Bookmark size={17} />
             <span>
-              {currentQ?.era || "教材"}
+              <small>
+                {currentQ?.era} · 第{currentQ?.source.chapter_number ?? 1}章
+              </small>
               <b>{currentQ?.chapter || "目次"}</b>
             </span>
-            <ChevronRight size={15} />
+            <ChevronRight size={16} />
           </button>
-          <span>{currentQ ? `p.${currentQ.pageNumber}` : ""}</span>
+          <span className="reading-count">
+            {currentQ ? `p.${currentQ.pageNumber}` : ""}
+            <small className="study-status">
+              {filtered.length.toLocaleString()} /{" "}
+              {questions.length.toLocaleString()} 問
+            </small>
+          </span>
         </div>
         <aside className="era-rail" aria-label="現在の時代と章">
           <span>{currentQ?.era}</span>
-          <small>{currentQ?.chapter}</small>
+          <small>
+            第{currentQ?.source.chapter_number}章 · {currentQ?.chapter}
+          </small>
         </aside>
+        {state.filters.query && (
+          <div className="search-status">
+            <span>「{state.filters.query}」の検索結果</span>
+            <button
+              onClick={() => applyFilters({ ...state.filters, query: "" })}
+            >
+              検索前に戻る
+              <X size={14} />
+            </button>
+          </div>
+        )}
         {!filtered.length && (
           <div className="empty">
             <Search />
@@ -843,17 +869,36 @@ export default function App() {
             </button>
           </div>
         )}
-        <VirtualBook
-          ref={book}
-          items={filtered}
-          renderRow={renderRow}
-          layoutKey={`${state.settings.fontSize}:${state.settings.theme ?? "classic"}`}
-        />
-        <p className="end-note">ここまでの積み重ねを、明日につなげよう。</p>
+        <StudyDisplayProvider
+          settings={
+            state.settings.reveal ?? { red: "tap", blanks: "tap", line: 0.5 }
+          }
+          study={state.study}
+          onStudyChange={changeStudy}
+        >
+          <VirtualBook
+            ref={book}
+            items={filtered}
+            renderRow={renderRow}
+            layoutKey={`${state.settings.fontSize}:${state.settings.theme ?? "classic"}`}
+          />
+        </StudyDisplayProvider>
       </main>
+      {!all &&
+        (state.settings.reveal?.red === "line" ||
+          state.settings.reveal?.blanks === "line") && (
+          <div
+            className="reveal-guide"
+            style={{ top: `${state.settings.reveal.line * 100}dvh` }}
+            aria-hidden="true"
+          >
+            <span>ここより上を表示</span>
+          </div>
+        )}
       <nav className="bottom-nav" aria-label="学習操作">
         <button
           onClick={() => {
+            filterReturn.current = capture();
             setDraftFilters({ ...state.filters });
             setPanel("filters");
           }}
@@ -864,10 +909,32 @@ export default function App() {
         </button>
         <button
           className={all ? "active" : ""}
-          onClick={() => setAll((v) => !v)}
+          onClick={() => {
+            if (all)
+              updateState((s) => ({
+                ...s,
+                settings: {
+                  ...s.settings,
+                  reveal: {
+                    ...s.settings.reveal,
+                    line: s.settings.reveal?.line ?? 0.5,
+                    red: "tap",
+                    blanks: "tap",
+                  },
+                },
+              }));
+            setAll(!all);
+          }}
         >
           {all ? <EyeOff size={22} /> : <Eye size={22} />}
           <span>{all ? "すべて隠す" : "すべて表示"}</span>
+        </button>
+        <button
+          onClick={() => setPanel("display")}
+          aria-label="赤字と空欄の表示設定"
+        >
+          <Settings size={21} />
+          <span>表示設定</span>
         </button>
         <button
           onClick={() => {
@@ -911,195 +978,79 @@ export default function App() {
           </button>
         </div>
       )}
+      {panel === "display" && (
+        <Modal title="赤字と空欄の表示設定" onClose={() => setPanel("")}>
+          <DisplaySettings
+            value={
+              state.settings.reveal ?? { red: "tap", blanks: "tap", line: 0.5 }
+            }
+            onChange={(reveal: RevealSettings) => {
+              setAll(false);
+              updateState((s) => ({
+                ...s,
+                settings: { ...s.settings, reveal },
+              }));
+            }}
+          />
+        </Modal>
+      )}
+      {panel === "hidden" && (
+        <Modal title="非表示の問題" onClose={() => setPanel("")}>
+          <p className="muted">一時非表示・習得済みの問題を学習に戻せます。</p>
+          {!Object.keys(state.study?.hidden ?? {}).length && (
+            <p className="empty">非表示の問題はありません。</p>
+          )}
+          {Object.entries(state.study?.hidden ?? {}).map(([id, level]) => {
+            const q = questions.find((item) => item.id === id);
+            return (
+              <div className="hidden-row" key={id}>
+                <span>
+                  <small>
+                    第{q?.source.chapter_number}章 · p.{q?.pageNumber} · 問
+                    {q?.source.printed_number}
+                  </small>
+                  <b>{q?.chapter}</b>
+                  <small>
+                    {level === "paused" ? "一時非表示" : "習得済み"}
+                  </small>
+                </span>
+                <button
+                  onClick={() => {
+                    const hidden = { ...state.study?.hidden };
+                    delete hidden[id];
+                    changeStudy({ hidden });
+                  }}
+                >
+                  学習に戻す
+                </button>
+              </div>
+            );
+          })}
+        </Modal>
+      )}
       {panel === "filters" && (
         <Modal title="問題を絞り込む" onClose={() => setPanel("")}>
-          <p className="muted">
-            複数の条件を組み合わせて、今の自分に必要な復習を。
-          </p>
-          <div className="form-grid">
-            <label>
-              キーワード
-              <input
-                placeholder="問題文・解答・ページ番号"
-                value={draftFilters.query}
-                onChange={(e) =>
-                  setDraftFilters({ ...draftFilters, query: e.target.value })
-                }
-              />
-            </label>
-            {(["era", "chapter", "section"] as const).map((field, i) => (
-              <label key={field}>
-                {["時代", "章", "節"][i]}
-                <select
-                  aria-label={["時代", "章", "節"][i]}
-                  value={draftFilters[field]}
-                  onChange={(e) =>
-                    setDraftFilters({
-                      ...draftFilters,
-                      [field]: e.target.value,
-                      ...(field === "era" ? { chapter: "", section: "" } : {}),
-                    })
-                  }
-                >
-                  <option value="">すべて</option>
-                  {[
-                    ...new Set(
-                      questions
-                        .filter(
-                          (q) =>
-                            !draftFilters.era || q.era === draftFilters.era,
-                        )
-                        .map((q) => q[field]),
-                    ),
-                  ].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <div className="two-col">
-              <label>
-                重要度
-                <select
-                  aria-label="重要度"
-                  value={draftFilters.stars}
-                  onChange={(e) =>
-                    setDraftFilters({ ...draftFilters, stars: e.target.value })
-                  }
-                >
-                  <option value="">すべて</option>
-                  <option value="1+">★1以上（★1・★2・★3）</option>
-                  <option value="2+">★2以上（★2・★3）</option>
-                  {[0, 1, 2, 3].map((n) => (
-                    <option value={n} key={n}>
-                      ★{n}のみ
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                間違い回数（以上）
-                <input
-                  type="number"
-                  min="0"
-                  value={draftFilters.minMistakes}
-                  onChange={(e) =>
-                    setDraftFilters({
-                      ...draftFilters,
-                      minMistakes: Math.max(
-                        0,
-                        Math.floor(Number(e.target.value) || 0),
-                      ),
-                    })
-                  }
-                />
-              </label>
-            </div>
-            <label>
-              間違えた期間
-              <select
-                aria-label="間違えた期間"
-                value={draftFilters.period}
-                onChange={(e) =>
-                  setDraftFilters({
-                    ...draftFilters,
-                    period: e.target.value as Filters["period"],
-                  })
-                }
-              >
-                {[
-                  ["", "指定なし"],
-                  ["today", "今日（日本時間）"],
-                  ["previous", "前回の学習セッション"],
-                  ["7", "過去7日間"],
-                  ["30", "過去30日間"],
-                  ["all", "全期間"],
-                ].map(([v, t]) => (
-                  <option key={v} value={v}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              注意マーク「！」
-              <select
-                aria-label="注意マーク「！」"
-                value={draftFilters.flagMode}
-                onChange={(e) =>
-                  setDraftFilters({
-                    ...draftFilters,
-                    flagMode: e.target.value as Filters["flagMode"],
-                  })
-                }
-              >
-                <option value="">指定なし</option>
-                <option value="only">注意マーク付きだけ</option>
-                <option value="include">
-                  回数・期間の条件に加えて注意マーク付きも含める
-                </option>
-              </select>
-            </label>
-            <label>
-              タグ
-              <select
-                aria-label="タグ"
-                value={draftFilters.tag}
-                onChange={(e) =>
-                  setDraftFilters({ ...draftFilters, tag: e.target.value })
-                }
-              >
-                <option value="">すべて</option>
-                {[
-                  ...new Set(questions.flatMap((q) => effectiveTags(q, state))),
-                ].map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="modal-actions">
-            <button onClick={() => setDraftFilters({ ...defaultFilters })}>
-              条件をリセット
-            </button>
-            <button
-              className="primary"
-              onClick={() => applyFilters(draftFilters)}
-            >
-              この条件で表示
-            </button>
-          </div>
+          <FilterSheet
+            questions={questions}
+            state={state}
+            draft={draftFilters}
+            change={setDraftFilters}
+            apply={applyFilters}
+          />
         </Modal>
       )}
       {panel === "contents" && (
         <Modal title="時代・章から探す" onClose={() => setPanel("")}>
-          <p className="muted">
-            章を選ぶと、絞り込みを解除してその章へ移動します。
-          </p>
-          {questions
-            .filter((q, i) => !i || q.chapter !== questions[i - 1].chapter)
-            .map((q) => (
-              <button
-                key={q.id}
-                className="contents-row"
-                onClick={() => {
-                  pending.current = { id: q.id, offset: 150 };
-                  updateState((s) => ({
-                    ...s,
-                    filters: { ...defaultFilters },
-                  }));
-                  setPanel("");
-                }}
-              >
-                <span>
-                  <small>
-                    {q.era} · p.{q.pageNumber}
-                  </small>
-                  {q.chapter}
-                </span>
-                <ChevronRight size={18} />
-              </button>
-            ))}
+          <ContentsSheet
+            questions={questions}
+            current={currentQ}
+            filtered={Boolean(activeFilter)}
+            jump={(q) => {
+              pending.current = { id: q.id, offset: 150 };
+              updateState((s) => ({ ...s, filters: { ...defaultFilters } }));
+              setPanel("");
+            }}
+          />
         </Modal>
       )}
       {panel === "menu" && selected && (
@@ -1107,10 +1058,63 @@ export default function App() {
           title={`p.${selected.pageNumber} · 問題の管理`}
           onClose={() => setPanel("")}
         >
-          <p className="muted code-id">{target}</p>
+          <p className="muted">
+            第{selected.source.chapter_number}章 · {selected.chapter} · 問
+            {selected.source.printed_number}
+          </p>
+          <label>
+            この問題の表示
+            <select
+              aria-label="この問題の表示"
+              value={state.study?.hidden[target] ?? "visible"}
+              onChange={(e) => {
+                const hidden = { ...state.study?.hidden };
+                if (e.target.value === "visible") delete hidden[target];
+                else hidden[target] = e.target.value as "paused" | "mastered";
+                changeStudy({ hidden });
+              }}
+            >
+              <option value="visible">学習に表示</option>
+              <option value="paused">一時非表示</option>
+              <option value="mastered">習得済みとして非表示</option>
+            </select>
+          </label>
+          <details className="term-overrides">
+            <summary>常時表示でも隠す赤字を選ぶ</summary>
+            <p className="muted">選んだ赤字はタップするまで隠れます。</p>
+            {[
+              ...(activeQ?.segments ?? []),
+              ...(activeQ?.notes ?? []).flatMap((n) => n.segments),
+            ]
+              .filter(
+                (seg) =>
+                  seg.type === "red_text" ||
+                  (seg.style?.color === "red" && seg.type !== "blank"),
+              )
+              .map((seg) => (
+                <label key={seg.id}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(state.study?.forceHidden[seg.id])}
+                    onChange={(e) =>
+                      changeStudy({
+                        forceHidden: {
+                          ...state.study?.forceHidden,
+                          [seg.id]: e.target.checked,
+                        },
+                      })
+                    }
+                  />
+                  {seg.text}
+                </label>
+              ))}
+          </details>
           <button
             className="wide-button primary"
-            onClick={() => setPanel("edit")}
+            onClick={() => {
+              editReturn.current ??= capture();
+              setPanel("edit");
+            }}
           >
             問題文・赤字・空欄・解答を編集
           </button>
@@ -1143,14 +1147,17 @@ export default function App() {
           {Boolean(activeAnswers?.length) && (
             <details className="answer-list">
               <summary>解答一覧（全文）</summary>
-              <p className="muted">本文の空欄には、文章につながる部分を表示します。</p>
+              <p className="muted">
+                本文の空欄には、文章につながる部分を表示します。
+              </p>
               <ol>
                 {activeAnswers?.map((answer) => (
                   <li key={answer.id}>
                     <strong>{answer.text}</strong>
-                    {answer.fill_text !== undefined && answer.fill_text !== answer.text && (
-                      <small>空欄に入る文字：{answer.fill_text}</small>
-                    )}
+                    {answer.fill_text !== undefined &&
+                      answer.fill_text !== answer.text && (
+                        <small>空欄に入る文字：{answer.fill_text}</small>
+                      )}
                   </li>
                 ))}
               </ol>
@@ -1164,15 +1171,15 @@ export default function App() {
           answers={activeAnswers}
           original={selected.source}
           originalAnswers={selected.answers}
-          onClose={() => setPanel("")}
+          onClose={restoreEditorPosition}
           onSave={(question, answers) => {
-            pending.current = capture();
+            pending.current = editReturn.current;
             updateState((s) => ({
               ...s,
               edits: { ...s.edits, [target]: { question, answers } },
             }));
-            setPanel("");
-            setToast("原本を残して、編集内容を保存しました");
+            restoreEditorPosition();
+            setToast("変更を保存しました");
           }}
         />
       )}
@@ -1319,6 +1326,14 @@ export default function App() {
       )}
       {panel === "settings" && (
         <Modal title="設定・データ管理" onClose={() => setPanel("")}>
+          <button className="wide-button" onClick={() => setPanel("display")}>
+            赤字・空欄・ラインの表示設定
+            <ChevronRight size={18} />
+          </button>
+          <button className="wide-button" onClick={() => setPanel("hidden")}>
+            非表示の問題を管理
+            <ChevronRight size={18} />
+          </button>
           <h3>表示テーマ</h3>
           <ThemePicker
             value={state.settings.theme ?? "classic"}
@@ -1427,7 +1442,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v1.3.0 · 教材{" "}
+            日本史の栞 v2.0.0 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>
