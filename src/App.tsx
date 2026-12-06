@@ -56,7 +56,9 @@ import TableContent from "./TableContent";
 import VirtualBook, { type BookHandle } from "./VirtualBook";
 import Modal from "./Sheet";
 import ThemePicker from "./ThemePicker";
-import { applyTheme } from "./theme";
+import { applyTheme, resolveAccent } from "./theme";
+import AccentPicker from "./AccentPicker";
+import { readingBoundary } from "./reading-position";
 import { StudyDisplayProvider } from "./RevealContext";
 import DisplaySettings from "./DisplaySettings";
 import type { StudyState, RevealSettings } from "./store";
@@ -65,11 +67,12 @@ const uid = () => crypto.randomUUID();
 function documentPosition(): Position | undefined {
   const elements = document.querySelectorAll<HTMLElement>("[data-qid]");
   if (!elements.length) return;
+  const boundary = readingBoundary();
   let l = 0,
     r = elements.length - 1;
   while (l < r) {
     const m = Math.floor((l + r) / 2);
-    if (elements[m].getBoundingClientRect().bottom < 128) l = m + 1;
+    if (elements[m].getBoundingClientRect().bottom < boundary) l = m + 1;
     else r = m;
   }
   const e = elements[l];
@@ -365,8 +368,9 @@ export default function App() {
     setState(next);
   }, []);
   useLayoutEffect(() => {
-    if (state) applyTheme(state.settings.theme ?? "classic");
-  }, [!!state, state?.settings.theme]);
+    if (state)
+      applyTheme(state.settings.theme ?? "classic", state.settings.accent);
+  }, [!!state, state?.settings.theme, state?.settings.accent]);
   useEffect(() => {
     let live = true;
     fetch(`${import.meta.env.BASE_URL}data/original.json`)
@@ -783,32 +787,6 @@ export default function App() {
     );
   return (
     <>
-      <header className="app-header">
-        <div className="header-inner">
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              setPanel("contents");
-            }}
-            className="brand"
-          >
-            <span className="brand-icon">
-              <BookOpen size={22} />
-            </span>
-            <span>
-              日本史の栞<small>一問一答</small>
-            </span>
-          </a>
-          <button
-            className="icon-button"
-            aria-label="設定とデータ管理"
-            onClick={() => setPanel("settings")}
-          >
-            <Settings size={22} />
-          </button>
-        </div>
-      </header>
       <main
         className="app-main"
         style={
@@ -992,6 +970,29 @@ export default function App() {
               }));
             }}
           />
+          <h3>アクセントカラー</h3>
+          <AccentPicker
+            value={resolveAccent(
+              state.settings.theme ?? "classic",
+              state.settings.accent,
+            )}
+            onChange={(accent) =>
+              updateState((s) => ({
+                ...s,
+                settings: { ...s.settings, accent },
+              }))
+            }
+          />
+          <div className="display-settings-footer">
+            <button
+              className="wide-button"
+              onClick={() => setPanel("settings")}
+            >
+              <Settings size={18} />
+              設定・データ管理
+              <ChevronRight size={18} />
+            </button>
+          </div>
         </Modal>
       )}
       {panel === "hidden" && (
@@ -1046,7 +1047,7 @@ export default function App() {
             current={currentQ}
             filtered={Boolean(activeFilter)}
             jump={(q) => {
-              pending.current = { id: q.id, offset: 150 };
+              pending.current = { id: q.id, offset: readingBoundary() };
               updateState((s) => ({ ...s, filters: { ...defaultFilters } }));
               setPanel("");
             }}
@@ -1270,12 +1271,17 @@ export default function App() {
                   <button
                     className="history-link"
                     onClick={() => {
-                      pending.current = { id: m.questionId, offset: 150 };
+                      pending.current = {
+                        id: m.questionId,
+                        offset: readingBoundary(),
+                      };
                       updateState((s) => ({
                         ...s,
                         filters: {
                           ...defaultFilters,
-                          hiddenMode: s.study?.hidden[m.questionId] ? "all" : "visible",
+                          hiddenMode: s.study?.hidden[m.questionId]
+                            ? "all"
+                            : "visible",
                         },
                         searchReturn: undefined,
                       }));
@@ -1283,7 +1289,8 @@ export default function App() {
                     }}
                   >
                     <small>
-                      第{q?.source.chapter_number}章 · p.{q?.pageNumber} · 問{q?.source.printed_number}
+                      第{q?.source.chapter_number}章 · p.{q?.pageNumber} · 問
+                      {q?.source.printed_number}
                     </small>
                     <b>{formatJapaneseDate(m.at)}</b>
                   </button>
@@ -1446,7 +1453,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.0.0 · 教材{" "}
+            日本史の栞 v2.1.0 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>

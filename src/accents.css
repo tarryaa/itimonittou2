@@ -1,0 +1,56 @@
+.accent-options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 24px;
+}
+html[data-theme] .accent-option {
+  min-width: 0;
+  min-height: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 2px;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--paper);
+  font-size: 11px;
+  line-height: 1.4;
+}
+html[data-theme] .accent-option.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--accent-soft);
+}
+.accent-swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--swatch-light);
+  color: #fff;
+}
+html[data-theme="aqua-dark"] .accent-swatch {
+  background: var(--swatch-dark);
+  color: #102830;
+}
+html[data-accent] .primary,
+html[data-accent] .display-mode button[aria-pressed="true"],
+html[data-accent] .theme-check {
+  color: var(--accent-on);
+}
+html[data-accent] .blank-wrap {
+  --slot-accent: var(--accent);
+  --slot-line: var(--accent);
+  --slot-mask: var(--accent-soft);
+}
+@media (max-width: 360px) {
+  .accent-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

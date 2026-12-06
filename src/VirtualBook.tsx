@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import type { Position } from "./store";
+import { readingBoundary } from "./reading-position";
 import type { StudyQuestion } from "./model";
 
 export interface BookHandle {
@@ -124,7 +125,7 @@ const VirtualBook = memo(
         if (!root.current) return;
         const current = Array.from(
           root.current.querySelectorAll<HTMLElement>("[data-qid]"),
-        ).find((el) => el.getBoundingClientRect().bottom > 128);
+        ).find((el) => el.getBoundingClientRect().bottom > readingBoundary());
         const anchor = current
           ? {
               id: current.dataset.qid!,

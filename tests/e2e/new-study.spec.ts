@@ -43,8 +43,10 @@ async function display(page: Page) {
 }
 
 async function settings(page: Page) {
+  await display(page);
   await page
-    .getByRole("button", { name: "設定とデータ管理", exact: true })
+    .getByRole("dialog", { name: "赤字と空欄の表示設定" })
+    .getByRole("button", { name: "設定・データ管理", exact: true })
     .click();
   return page.getByRole("dialog", { name: "設定・データ管理" });
 }

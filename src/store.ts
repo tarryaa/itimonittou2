@@ -2,6 +2,8 @@ import { openDB, type IDBPDatabase } from "idb";
 import type { Answer, Dataset, Question } from "./model";
 import { parseDataset, validateDataset } from "./dataset";
 import { defaultFilters, type Filters } from "./filters";
+import { isAccentColor, type AccentColor } from "./theme";
+export type { AccentColor } from "./theme";
 
 export interface Mistake {
   id: string;
@@ -46,7 +48,12 @@ export interface UserState {
   sessions: Session[];
   filters: Filters;
   position?: Position;
-  settings: { fontSize: number; theme?: AppTheme; reveal?: RevealSettings };
+  settings: {
+    fontSize: number;
+    theme?: AppTheme;
+    reveal?: RevealSettings;
+    accent?: AccentColor;
+  };
   edits: Record<string, QuestionEdit>;
   study?: StudyState;
   searchReturn?: { position: Position; filters: Filters };
@@ -625,6 +632,10 @@ export function validateBackup(input: unknown): AppData {
     s.settings.theme === undefined ||
       ["classic", "aqua-dark", "aqua-light"].includes(s.settings.theme),
     "テーマ設定が不正です。",
+  );
+  check(
+    s.settings.accent === undefined || isAccentColor(s.settings.accent),
+    "アクセントカラー設定が不正です。",
   );
   if (s.settings.reveal !== undefined) {
     const reveal = s.settings.reveal;

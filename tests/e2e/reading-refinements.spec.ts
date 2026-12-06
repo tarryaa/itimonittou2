@@ -57,7 +57,13 @@ test("minimum importance includes both two and three stars and persists after re
 test("every theme uses an edge-to-edge reading surface with comfortable text gutters", async ({ page }) => {
   await start(page);
   for (const [theme, label] of [["classic", "栞（オリジナル）"], ["aqua-light", "アクア・ライト"], ["aqua-dark", "アクア・ダーク"]]) {
-    await page.getByRole("button", { name: "設定とデータ管理" }).click();
+    await page
+      .getByRole("button", { name: "赤字と空欄の表示設定", exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: "赤字と空欄の表示設定" })
+      .getByRole("button", { name: "設定・データ管理", exact: true })
+      .click();
     const dialog = page.getByRole("dialog", { name: "設定・データ管理" });
     await dialog.getByRole("radio", { name: label, exact: true }).click();
     await dialog.getByRole("button", { name: "閉じる", exact: true }).click();

@@ -20,7 +20,9 @@ async function settled(page: Page) {
 async function navigate(page: Page, id: string) {
   const question = questions.find((q) => q.id === id)!;
   const firstInChapter = questions.find((q) => q.chapter === question.chapter)!;
-  await page.locator(".brand").click();
+  await page
+    .getByRole("button", { name: "時代・章を選ぶ", exact: true })
+    .click();
   const contents = page.getByRole("dialog", { name: "時代・章から探す" });
   await contents
     .locator(".contents-row")

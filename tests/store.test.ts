@@ -204,6 +204,36 @@ describe("backup protection and persistence", () => {
     );
   });
 
+  it("preserves accent choices through preferences-only saves, restore and undo without changing mistake events", async () => {
+    const selected = learned();
+    selected.settings.accent = "rose";
+    await saveState(selected);
+    const changed = {
+      ...selected,
+      settings: { ...selected.settings, theme: "aqua-dark" as const, accent: "amber" as const },
+    };
+    await saveState(changed, { changed: ["preferences"] });
+    const restarted = await loadAppData(original);
+    expect(restarted.state.settings.accent).toBe("amber");
+    expect(restarted.state.settings.theme).toBe("aqua-dark");
+    expect(restarted.state.mistakes).toEqual(selected.mistakes);
+    expect(validateBackup(exportBackup(original, changed)).state.settings.accent).toBe("amber");
+    await restoreBackup(exportBackup(original, selected));
+    expect((await loadAppData(original)).state.settings.accent).toBe("rose");
+    await recoverBeforeRestore();
+    const recovered = await loadAppData(original);
+    expect(recovered.state.settings.accent).toBe("amber");
+    expect(recovered.state.mistakes).toEqual(selected.mistakes);
+  });
+
+  it("accepts legacy preferences without an accent and rejects unsupported accent values before restore", () => {
+    const legacy = learned();
+    expect(validateBackup(exportBackup(original, legacy)).state.settings.accent).toBeUndefined();
+    const invalid = JSON.parse(exportBackup(original, legacy));
+    invalid.state.settings.accent = "neon-random";
+    expect(() => validateBackup(invalid)).toThrow("アクセントカラー");
+  });
+
   it("rejects an unrelated JSON document without writing", () => {
     expect(() => validateBackup(original)).toThrow("バックアップ形式");
   });

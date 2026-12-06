@@ -970,3 +970,15 @@ html[data-theme] .red-segment {
 html[data-theme] .editor details summary { color:var(--accent); }
 html[data-theme] .modal :is(input, select, textarea):focus { border-color:var(--accent); box-shadow:none; outline:2px solid var(--accent); outline-offset:1px; }
 html[data-theme] .brand-icon { border:0; box-shadow:none; }
+/* The chapter bar is the only top navigation; preferences live in the display sheet. */
+html[data-theme] { scroll-padding-top:calc(72px + env(safe-area-inset-top)); }
+html[data-theme] .reading-bar { top:0; min-height:calc(61px + env(safe-area-inset-top)); padding-top:calc(4px + env(safe-area-inset-top)); }
+html[data-theme] .question { scroll-margin-top:calc(72px + env(safe-area-inset-top)); }
+html[data-theme] .display-settings-footer { margin-top:28px; padding-top:16px; border-top:1px solid var(--rule); }
+html[data-theme] .display-settings-footer button { width:100%; justify-content:flex-start; }
+html[data-theme] .display-settings-footer button svg:last-child { margin-left:auto; }
+html[data-theme][data-accent] .primary,
+html[data-theme][data-accent] .display-mode button[aria-pressed="true"],
+html[data-theme][data-accent] .theme-check { color:var(--accent-on); }
+html[data-theme][data-accent] .study-filters .filter-apply,
+html[data-theme][data-accent] .study-filters .filter-shortcuts button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-on); }

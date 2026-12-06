@@ -19,7 +19,9 @@ async function settled(page: Page) {
 async function navigate(page: Page, id: string) {
   const question = questions.find((q) => q.id === id)!;
   const firstInChapter = questions.find((q) => q.chapter === question.chapter)!;
-  await page.locator(".brand").click();
+  await page
+    .getByRole("button", { name: "時代・章を選ぶ", exact: true })
+    .click();
   const contents = page.getByRole("dialog", { name: "時代・章から探す" });
   await contents
     .locator(".contents-row")
@@ -71,7 +73,13 @@ async function filters(page: Page) {
   return page.getByRole("dialog", { name: "問題を絞り込む" });
 }
 async function settings(page: Page) {
-  await page.getByRole("button", { name: "設定とデータ管理" }).click();
+  await page
+    .getByRole("button", { name: "赤字と空欄の表示設定", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "赤字と空欄の表示設定" })
+    .getByRole("button", { name: "設定・データ管理", exact: true })
+    .click();
   return page.getByRole("dialog", { name: "設定・データ管理" });
 }
 
