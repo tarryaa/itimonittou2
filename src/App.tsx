@@ -1273,13 +1273,17 @@ export default function App() {
                       pending.current = { id: m.questionId, offset: 150 };
                       updateState((s) => ({
                         ...s,
-                        filters: { ...defaultFilters },
+                        filters: {
+                          ...defaultFilters,
+                          hiddenMode: s.study?.hidden[m.questionId] ? "all" : "visible",
+                        },
+                        searchReturn: undefined,
                       }));
                       setPanel("");
                     }}
                   >
                     <small>
-                      p.{q?.pageNumber} · {q?.chapter}
+                      第{q?.source.chapter_number}章 · p.{q?.pageNumber} · 問{q?.source.printed_number}
                     </small>
                     <b>{formatJapaneseDate(m.at)}</b>
                   </button>

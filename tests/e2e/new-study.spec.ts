@@ -396,6 +396,20 @@ test("both hiding levels collapse the question while retaining exact mistake eve
     const hiddenBackup = await backup(page);
     expect(hiddenBackup.state.study.hidden[firstId]).toBe(level);
     expect(hiddenBackup.state.mistakes).toEqual(before);
+    if (level === "paused") {
+      await page.getByRole("button", { name: "学習履歴", exact: true }).click();
+      await page.getByRole("dialog", { name: "学習履歴", exact: true })
+        .locator(".history-link").first().click();
+      await settled(page);
+      await expect(card(page)).toBeInViewport();
+      await page.getByRole("button", { name: /^絞り込み/ }).click();
+      const filters = page.getByRole("dialog", { name: "問題を絞り込む" });
+      await expect(filters.getByLabel("非表示にした問題", { exact: true })).toHaveValue("all");
+      await filters.getByLabel("非表示にした問題", { exact: true }).selectOption("visible");
+      await filters.getByRole("button", { name: "この条件で表示", exact: true }).click();
+      await settled(page);
+      await expect(card(page)).toHaveCount(0);
+    }
     const preferences = await settings(page);
     await preferences
       .getByRole("button", { name: "非表示の問題を管理" })
