@@ -18,9 +18,13 @@ test("the p.34 study terms show kanji readings with their answers", async ({ pag
   const bounds = await blank.boundingBox();
   const reserve = blank.locator(".blank-reserve");
   await expect(reserve).toHaveCSS("opacity", "0");
+  await expect(reserve.locator("rt")).toBeHidden();
   await blank.click();
   await expect(reserve).toHaveCSS("opacity", "1");
   await expect(reserve.locator("rt")).toHaveText("いわい");
+  await expect(reserve.locator("rt")).toBeVisible();
+  await blank.click();
+  await expect(reserve.locator("rt")).toBeHidden();
   expect((await blank.boundingBox())?.height).toBe(bounds?.height);
   await expect(question.locator(".note rt")).toHaveText("けいたい");
   await expect(question.locator(".question-text > span > ruby")).toHaveCount(0);

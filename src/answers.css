@@ -257,3 +257,8 @@ html body .blank.inline-answer .text-marker {
   border-radius: 3px;
   color: var(--ink, inherit);
 }
+
+/* Some browsers paint ruby annotations outside the inline opacity group. */
+html body .blank.inline-answer:not(.is-revealed) .blank-reserve {
+  visibility: hidden;
+}
