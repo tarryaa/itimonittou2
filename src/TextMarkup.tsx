@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { markerColors, parseMarkup, type MarkupNode } from "./text-markup";
+import { applyAutoReadings, getAutoReading } from "./auto-readings";
 import "./markup.css";
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   segmentId: string;
   markerColors?: Record<string, string>;
   onMarkerColor?: (index: number, color: string) => void;
+  autoReadings?: boolean;
 };
 const colorNames = {
   yellow: "黄",
@@ -23,8 +25,13 @@ export function TextMarkup({
   segmentId,
   markerColors: chosen = {},
   onMarkerColor,
+  autoReadings = false,
 }: Props) {
-  const nodes = useMemo(() => parseMarkup(text), [text]);
+  const nodes = useMemo(() => {
+    const parsed = parseMarkup(text);
+    const reading = autoReadings ? getAutoReading(segmentId, text) : undefined;
+    return reading ? applyAutoReadings(parsed, reading) : parsed;
+  }, [text, segmentId, autoReadings]);
   const [editing, setEditing] = useState<number>();
   const opener = useRef<HTMLElement | null>(null);
   const palette = useRef<HTMLDivElement>(null);

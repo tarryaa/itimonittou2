@@ -1,0 +1,173 @@
+"""Prepare offline ruby spans. Install SudachiPy/core to regenerate the draft;
+AI-reviewed corrections in readings-overrides.json are applied without changing教材 JSON.
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+from sudachipy import dictionary, tokenizer
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--review-dir', type=Path, help='Optional output directory for reading review files')
+REVIEW = parser.parse_args().review_dir
+if REVIEW:
+    REVIEW.mkdir(parents=True, exist_ok=True)
+source = json.loads((ROOT / 'public/data/original.json').read_text())
+analyzer = dictionary.Dictionary().tokenizer()
+
+def kanji(char):
+    return char == '々' or '\u3400' <= char <= '\u9fff' or '\uf900' <= char <= '\ufaff' or '\U00020000' <= char <= '\U0002ffff'
+
+def hira(text):
+    return ''.join(chr(ord(c) - 0x60) if '\u30a1' <= c <= '\u30f6' else c for c in text)
+
+def length16(text):
+    return len(text.encode('utf-16-le')) // 2
+
+def split_reading(surface, reading):
+    """Align literal kana against the reading, keeping okurigana on the baseline."""
+    pieces = []
+    for c in surface:
+        k = kanji(c)
+        if pieces and pieces[-1][0] == k:
+            pieces[-1] = (k, pieces[-1][1] + c)
+        else:
+            pieces.append((k, c))
+    cursor = 0
+    offset = 0
+    spans = []
+    for i, (has_kanji, piece) in enumerate(pieces):
+        if not has_kanji:
+            literal = hira(piece).replace('ヶ', 'が').replace('ヵ', 'か')
+            if not reading.startswith(literal, cursor):
+                return []
+            cursor += len(literal)
+        else:
+            suffix = hira(pieces[i + 1][1]).replace('ヶ', 'が').replace('ヵ', 'か') if i + 1 < len(pieces) else ''
+            end = reading.find(suffix, cursor + 1) if suffix else len(reading)
+            if end < 0 or end == cursor:
+                return []
+            spans.append((offset, offset + len(piece), reading[cursor:end]))
+            cursor = end
+        offset += len(piece)
+    return spans if cursor == len(reading) else []
+
+def draft(text):
+    spans = []
+    for token in analyzer.tokenize(text, tokenizer.Tokenizer.SplitMode.C):
+        surface = token.surface()
+        if not any(map(kanji, surface)):
+            continue
+        reading = hira(token.reading_form())
+        if any(map(kanji, reading)):
+            continue
+        for start, end, value in split_reading(surface, reading):
+            if not re.fullmatch('[ぁ-ゖー]+', value):
+                continue
+            spans.append((token.begin() + start, token.begin() + end, value))
+    cursor = 0
+    markup = ''
+    for start, end, reading in spans:
+        markup += text[cursor:start] + '{' + text[start:end] + '|' + reading + '}'
+        cursor = end
+    return markup + text[cursor:]
+
+entries = {}
+answers = {a['id']: a for a in source['answers']}
+
+def add(key, text, page, context):
+    if isinstance(text, (int, float)):
+        text = str(text)
+    if not isinstance(text, str) or not any(map(kanji, text)):
+        return
+    entries[key] = {'text': text, 'page': page, 'context': context}
+
+for q in sorted(source['questions'], key=lambda q: int(q['page_id'].split('p')[-1]) if q['page_id'].split('p')[-1].isdigit() else 0):
+    page = next((p['page_number'] for p in source['pages'] if p['id'] == q['page_id']), 0)
+    context = ''.join(s.get('text', '□') for s in q['segments'])
+    for seg in q['segments'] + [s for n in q.get('notes', []) for s in n.get('segments', [])]:
+        if seg['type'] == 'blank':
+            answer = answers.get(seg.get('answer_id'), {})
+            add(seg['id'], answer.get('fill_text') or answer.get('text', ''), page, context)
+        elif seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
+            add(seg['id'], seg.get('text', ''), page, context)
+for extra in source.get('page_extras', []):
+    for seg in extra.get('segments', []):
+        if seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
+            add(seg['id'], seg.get('text', ''), 0, extra.get('heading', '補足'))
+# Match TableContent's derived segment IDs for masked textual cells.
+metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id'}
+for table in source.get('tables', []):
+    page = next((p['page_number'] for p in source['pages'] if p['id'] == table['page_id']), 0)
+    def walk(value, path, mask=False):
+        if isinstance(value, (str, int, float)):
+            if mask: add(f"{table['id']}-{path}", value, page, table.get('heading', '図表'))
+        elif isinstance(value, list):
+            for i, item in enumerate(value): walk(item, f'{path}-{i}', mask)
+        elif isinstance(value, dict):
+            linked = answers.get(value.get('answer_id'))
+            if linked and linked['blank_id'] == value.get('blank_id'):
+                add(linked['blank_id'], linked.get('fill_text') or linked['text'], page, table.get('heading', '図表'))
+                if 'answer' in value and str(value['answer']) != linked['text']:
+                    add(f"{table['id']}-{path}-source-answer", value['answer'], page, table.get('heading', '図表'))
+            elif 'answer' in value:
+                add(f"{table['id']}-{path}-answer", value['answer'], page, table.get('heading', '図表'))
+            for key, item in value.items():
+                if key not in metadata and key not in {'label','key','answer'}: walk(item, f'{path}-{key}', mask or key.isdigit())
+    for i, col in enumerate(table.get('columns', [])): walk(col, f'column-{i}')
+    for i, row in enumerate(table.get('rows', [])):
+        for j, cell in enumerate(row): walk(cell, f'row-{i}-{j}')
+    for key, val in table.items():
+        if key not in metadata and key not in {'columns','rows'}: walk(val, key)
+
+groups = {}
+for key, item in entries.items():
+    groups.setdefault(item['text'], []).append((key, item))
+review = []
+for number, (text, items) in enumerate(sorted(groups.items(), key=lambda pair: min(x[1]['page'] for x in pair[1]))):
+    review.append({'id': f'r{number:04}', 'text': text, 'draft': draft(text), 'pages': sorted(set(i['page'] for _, i in items)), 'context': items[0][1]['context'], 'segments': [key for key, _ in items]})
+if REVIEW:
+    (REVIEW/'all.json').write_text(json.dumps(review, ensure_ascii=False, indent=2))
+    (REVIEW/'entries.json').write_text(json.dumps(entries, ensure_ascii=False, indent=2))
+    for i in range(4):
+        chunk = review[i * len(review)//4:(i+1)*len(review)//4]
+        (REVIEW/f'group-{i+1}.json').write_text(json.dumps(chunk, ensure_ascii=False, indent=2))
+    print(json.dumps({'targetSegments':len(entries),'uniqueTexts':len(review),'groups':[len(review[i*len(review)//4:(i+1)*len(review)//4]) for i in range(4)]}))
+
+# Corrections use exact spelling and optional segment-specific context.
+overrides = json.loads((ROOT / 'scripts/readings-overrides.json').read_text())
+overrides_by_id = {
+    'jp-kana-001-p028-c07-q03-s02-b02': '{秦|はた}',
+    'jp-kana-001-p034-c09-q06-n02-r01': '{高麗|こま}',
+}
+pattern = re.compile(r'\{([^{}|]+)\|([^{}|]+)\}')
+result = {}
+missing = []
+for item in review:
+    for key in item['segments']:
+        base = item['text']
+        markup = overrides_by_id.get(key, overrides.get(base, item['draft']))
+        if pattern.sub(r'\1', markup) != base:
+            raise ValueError(f'Base text changed for {key}: {markup}')
+        ruby = []
+        end = 0
+        offset = 0
+        covered = set()
+        for match in pattern.finditer(markup):
+            spelling, reading = match.groups()
+            if not all(map(kanji, spelling)) or not re.fullmatch('[ぁ-ゖー]+', reading):
+                raise ValueError(f'Invalid ruby for {key}: {match.group()}')
+            offset += len(markup[end:match.start()])
+            covered.update(range(offset, offset + len(spelling)))
+            ruby.append({'start': length16(base[:offset]), 'end': length16(base[:offset + len(spelling)]), 'reading': reading})
+            offset += len(spelling)
+            end = match.end()
+        if ruby:
+            result[key] = {'text': base, 'ruby': ruby}
+        if any(kanji(char) and index not in covered for index, char in enumerate(base)):
+            missing.append((key, base, markup))
+(ROOT / 'src/readings.generated.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')) + '\n')
+if REVIEW:
+    (REVIEW / 'unresolved.json').write_text(json.dumps(missing, ensure_ascii=False, indent=2))
+print(f'{len(result)}/{len(entries)} annotations, {len(missing)} entries with one or more unresolved characters')

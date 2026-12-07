@@ -330,7 +330,7 @@ test("saving or cancelling editing restores the reading anchor and renders inlin
   await expect(third.locator(".question-text strong.inline-bold")).toHaveText(
     "太字",
   );
-  await expect(third.locator(".question-text rt")).toHaveText("たいか");
+  await expect(third.locator(".question-text rt").filter({ hasText: /^たいか$/ })).toHaveText("たいか");
   const marker = third.getByRole("button", {
     name: "マーカー1の色を変更",
     exact: true,
@@ -356,7 +356,7 @@ test("saving or cancelling editing restores the reading anchor and renders inlin
   await settled(page);
   await sameAnchor(third, before);
   await page.reload();
-  await expect(third.locator(".question-text rt")).toHaveText("たいか");
+  await expect(third.locator(".question-text rt").filter({ hasText: /^たいか$/ })).toHaveText("たいか");
   await expect(
     third.getByRole("button", { name: "マーカー1の色を変更", exact: true }),
   ).toHaveClass(/marker-blue/);

@@ -350,7 +350,7 @@ test("red text converts into a linked blank and returns to red without losing hi
     "true",
   );
   await expect(first.locator(".note .blank-reserve")).toBeVisible();
-  await expect(first.locator(".note .blank-reserve")).toHaveText("中新世");
+  await expect(first.locator(".note .blank-reserve")).toContainText("中新世");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await first.getByRole("button", { name: "問題の編集とタグ" }).click();
   await page
@@ -364,7 +364,7 @@ test("red text converts into a linked blank and returns to red without losing hi
     .selectOption("red_text");
   await editor.getByRole("button", { name: "変更を保存" }).click();
   await expect(first.locator(".blank")).toHaveCount(1);
-  await expect(first.locator(".note .red-segment")).toHaveText("中新世");
+  await expect(first.locator(".note .red-segment")).toContainText("中新世");
   await expect(
     first.getByRole("button", { name: "間違い履歴を開く" }),
   ).toHaveText("1");

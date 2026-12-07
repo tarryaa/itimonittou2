@@ -4,6 +4,7 @@ import type { Answer, Segment, Style } from "./model";
 import { TextMarkup } from "./TextMarkup";
 import { markupPlainText, parseMarkup, type MarkupNode } from "./text-markup";
 import { useSegmentVisibility, useStudyDisplay } from "./RevealContext";
+import { hasAutoReadings } from "./auto-readings";
 import "./answers.css";
 
 const graphemes =
@@ -47,16 +48,19 @@ function Markup({
   text,
   id,
   interactive = true,
+  autoReadings = false,
 }: {
   text: string;
   id: string;
   interactive?: boolean;
+  autoReadings?: boolean;
 }) {
   const { study, onStudyChange } = useStudyDisplay();
   return (
     <TextMarkup
       text={text}
       segmentId={id}
+      autoReadings={autoReadings}
       markerColors={study?.markerColors}
       onMarkerColor={
         interactive && onStudyChange
@@ -160,10 +164,11 @@ function Blank({
       ? answer.text
       : "解答未登録";
   const plainAnswer = markupPlainText(reserve);
+  const hasReading = hasAutoReadings(segment.id, reserve) || /\{[^{}|]+\|[^{}|]+\}/u.test(reserve);
   const known = Boolean(context.study?.knownBlanks[segment.id]);
   const stars = Math.max(0, Math.min(3, segment.stars ?? 0));
   const letters = useMemo(() => {
-    if (/[\*{}]/.test(reserve)) return null;
+    if (hasReading || /[\*{}]/.test(reserve)) return null;
     const parts: string[] = [];
     const characters = graphemes
       ? graphemes.segment(reserve)
@@ -173,7 +178,7 @@ function Blank({
       parts.push(typeof part === "string" ? part : part.segment);
     }
     return parts;
-  }, [reserve]);
+  }, [reserve, hasReading]);
   return (
     <span
       className={`blank-wrap ${known ? "is-known" : ""}`}
@@ -188,7 +193,7 @@ function Blank({
         <button
           ref={anchor}
           type="button"
-          className={`blank inline-answer ${bulk ? "bulk-visible" : ""} ${visible ? "is-open is-revealed" : ""} ${forced ? "force-hidden" : ""}`}
+          className={`blank inline-answer ${bulk ? "bulk-visible" : ""} ${visible ? "is-open is-revealed" : ""} ${forced ? "force-hidden" : ""} ${hasReading ? "has-reading" : ""}`}
           data-revealed={visible}
           aria-label={
             visible
@@ -238,7 +243,7 @@ function Blank({
               )
             ) : (
               <span className="blank-letter blank-run">
-                <Markup text={reserve} id={segment.id} interactive={false} />
+                <Markup text={reserve} id={segment.id} interactive={false} autoReadings />
               </span>
             )}
           </span>
@@ -327,6 +332,7 @@ function Red({
             text={segment.text ?? ""}
             id={segment.id}
             interactive={false}
+            autoReadings
           />
         </span>
       </button>

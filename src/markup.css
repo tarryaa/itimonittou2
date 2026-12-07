@@ -40,6 +40,7 @@ mark.inline-marker[role="button"] {
 .note ruby,
 .editor-preview ruby {
   ruby-position: over;
+  ruby-align: center;
 }
 .question-text rt,
 .note rt,
@@ -48,6 +49,13 @@ mark.inline-marker[role="button"] {
   font-weight: 400;
   letter-spacing: 0.02em;
   user-select: none;
+  line-height: 1;
+}
+/* Reserve annotation space before reveal so opening a masked answer cannot move
+ * the sentence. Ruby stays inside the button's clipping box used by the glint. */
+html body .blank.inline-answer.has-reading {
+  padding-top: 0.38em;
+  padding-bottom: 0.06em;
 }
 .marker-backdrop {
   position: fixed;

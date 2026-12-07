@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+
+test("the p.34 study terms show kanji readings with their answers", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "絞り込み", exact: true }).click();
+  const filters = page.getByRole("dialog");
+  await filters.getByRole("searchbox").fill("jp-kana-001-p034-c09-q03");
+  await filters.getByRole("button", { name: "この条件で表示" }).click();
+  const question = page.locator('[data-qid="jp-kana-001-p034-c09-q03"]');
+  await expect(question).toBeVisible();
+  const red = question.locator('[data-segment-id="jp-kana-001-p034-c09-q03-r02"]');
+  await expect(red.locator("rt")).toHaveText("つくしのくに");
+  await expect(red.locator("rt")).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await red.click();
+  await expect(red).toHaveAttribute("aria-pressed", "true");
+  await expect(red.locator("rt")).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  const blank = question.locator(".blank").first();
+  const bounds = await blank.boundingBox();
+  const reserve = blank.locator(".blank-reserve");
+  await expect(reserve).toHaveCSS("opacity", "0");
+  await blank.click();
+  await expect(reserve).toHaveCSS("opacity", "1");
+  await expect(reserve.locator("rt")).toHaveText("いわい");
+  expect((await blank.boundingBox())?.height).toBe(bounds?.height);
+  await expect(question.locator(".note rt")).toHaveText("けいたい");
+  await expect(question.locator(".question-text > span > ruby")).toHaveCount(0);
+});
