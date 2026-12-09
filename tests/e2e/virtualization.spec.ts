@@ -215,7 +215,7 @@ test("restart restores a position far inside a long edited question", async ({
     (_, i) =>
       `長文復元テスト ${i + 1} 行目。日本史の内容を読み進めた位置を維持する。`,
   ).join("\n");
-  await editor.locator("textarea").first().fill(longText);
+  await editor.getByRole("textbox", { name: "問題文", exact: true }).fill(longText);
   await editor.getByRole("button", { name: "変更を保存" }).click();
   await expect(card(page, target.id)).toContainText("長文復元テスト 100 行目");
   await expect

@@ -100,6 +100,7 @@ test("long edited inline answers wrap without moving the question when toggled",
   await page.getByRole("button", { name: "問題文・赤字・空欄・解答を編集" }).click();
   const editor = page.getByRole("dialog");
   await expect(editor.getByRole("heading", { name: "問題 1 を編集", exact: true })).toBeVisible();
+  await editor.getByText("問題の重要度・空欄の詳細", { exact: true }).click();
   const text = "非常に長い解答でも文章の中で読みやすく表示されます。".repeat(8);
   await editor.getByRole("textbox", { name: "解答（原書の解答表記）", exact: true }).fill(text);
   await editor.getByRole("textbox", { name: "空欄に入る文字", exact: true }).fill(text);
@@ -130,6 +131,7 @@ test("long edited inline answers wrap without moving the question when toggled",
   expect(await blank.evaluate((el) => el.getAnimations({ subtree: true }).some((animation) => animation.playState === "running"))).toBe(false);
   await first(page).getByRole("button", { name: "問題の編集とタグ" }).click();
   await page.getByRole("button", { name: "問題文・赤字・空欄・解答を編集" }).click();
+  await page.getByRole("dialog").getByText("問題の重要度・空欄の詳細", { exact: true }).click();
   await page.getByRole("dialog").getByRole("textbox", { name: "空欄に入る文字", exact: true }).fill("   ");
   await page.getByRole("dialog").getByRole("button", { name: "変更を保存" }).click();
   await settled(page);

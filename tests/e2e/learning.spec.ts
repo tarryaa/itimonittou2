@@ -241,7 +241,7 @@ test("editor persists text overlay and retains original and history", async ({
     .getByRole("button", { name: "問題文・赤字・空欄・解答を編集" })
     .click();
   const editor = page.getByRole("dialog", { name: "問題 1 を編集" });
-  const first = editor.locator("textarea").first();
+  const first = editor.getByRole("textbox", { name: "問題文", exact: true });
   const original = await first.inputValue();
   await first.fill("【動作検証】" + original);
   await editor.getByRole("button", { name: "変更を保存" }).click();
@@ -341,7 +341,8 @@ test("red text converts into a linked blank and returns to red without losing hi
     .click();
   let editor = page.getByRole("dialog", { name: "問題 1 を編集" });
   const note = editor.locator(".note-editor").first();
-  await note.getByLabel("部分2の種類").selectOption("blank");
+  const noteText = note.getByRole("textbox", { name: "補足説明 1", exact: true });
+  await noteText.fill((await noteText.inputValue()).replace(/【赤(\d+):中新世】/, "【空$1★2:中新世】"));
   await editor.getByRole("button", { name: "変更を保存" }).click();
   await expect(first.locator(".blank")).toHaveCount(2);
   await first.locator(".note .blank").click();
@@ -357,11 +358,8 @@ test("red text converts into a linked blank and returns to red without losing hi
     .getByRole("button", { name: "問題文・赤字・空欄・解答を編集" })
     .click();
   editor = page.getByRole("dialog", { name: "問題 1 を編集" });
-  await editor
-    .locator(".note-editor")
-    .first()
-    .getByLabel("部分2の種類")
-    .selectOption("red_text");
+  const updatedNote = editor.getByRole("textbox", { name: "補足説明 1", exact: true });
+  await updatedNote.fill((await updatedNote.inputValue()).replace(/【空(\d+)★2:中新世】/, "【赤$1:中新世】"));
   await editor.getByRole("button", { name: "変更を保存" }).click();
   await expect(first.locator(".blank")).toHaveCount(1);
   await expect(first.locator(".note .red-segment")).toContainText("中新世");

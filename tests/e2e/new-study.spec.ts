@@ -319,7 +319,7 @@ test("saving or cancelling editing restores the reading anchor and renders inlin
     .click();
   const editor = page.getByRole("dialog", { name: "問題 3 を編集" });
   const text = editor
-    .getByRole("textbox", { name: "文字（改行も保存されます）", exact: true })
+    .getByRole("textbox", { name: "問題文", exact: true })
     .first();
   await text.fill(
     `*太字* **マーカー** {大化|たいか} ${await text.inputValue()}`,
