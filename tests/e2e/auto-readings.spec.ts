@@ -29,3 +29,16 @@ test("the p.34 study terms show kanji readings with their answers", async ({ pag
   await expect(question.locator(".note rt")).toHaveText("けいたい");
   await expect(question.locator(".question-text > span > ruby")).toHaveCount(0);
 });
+
+test("the p.40 blank reveals the corrected reading of 阿倍比羅夫", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "絞り込み", exact: true }).click();
+  const filters = page.getByRole("dialog");
+  await filters.getByRole("searchbox").fill("jp-kana-001-p040-c11-q12");
+  await filters.getByRole("button", { name: "この条件で表示" }).click();
+  const blank = page.locator('[data-blank-id="jp-kana-001-p040-c11-q12-b01"] .blank');
+  await expect(blank.locator("rt")).toBeHidden();
+  await blank.click();
+  await expect(blank.locator("rt")).toBeVisible();
+  await expect(blank.locator("rt")).toHaveText("あべのひらふ");
+});

@@ -1,6 +1,4 @@
-"""Prepare offline ruby spans. Install SudachiPy/core to regenerate the draft;
-AI-reviewed corrections in readings-overrides.json are applied without changing教材 JSON.
-"""
+"""Build offline ruby spans from the Sudachi draft and reviewed history readings."""
 import argparse
 import json
 import re
@@ -140,7 +138,14 @@ overrides = json.loads((ROOT / 'scripts/readings-overrides.json').read_text())
 overrides_by_id = {
     'jp-kana-001-p028-c07-q03-s02-b02': '{秦|はた}',
     'jp-kana-001-p034-c09-q06-n02-r01': '{高麗|こま}',
+    # The court official in the 応天門の変 and the Buddhist monk.
+    'jp-kana-001-p074-c22-q04-b02': '{源信|みなもとのまこと}',
+    'jp-kana-001-p083-c25-q04-r02': '{源信|げんしん}',
 }
+unknown_terms = overrides.keys() - groups.keys()
+unknown_ids = overrides_by_id.keys() - entries.keys()
+if unknown_terms or unknown_ids:
+    raise ValueError(f'Unknown reading overrides: {sorted(unknown_terms)} / {sorted(unknown_ids)}')
 pattern = re.compile(r'\{([^{}|]+)\|([^{}|]+)\}')
 result = {}
 missing = []

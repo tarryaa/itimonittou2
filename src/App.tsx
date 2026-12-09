@@ -1453,7 +1453,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.3.0 · 教材{" "}
+            日本史の栞 v2.3.1 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>
