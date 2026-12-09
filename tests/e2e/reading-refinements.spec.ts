@@ -126,9 +126,24 @@ test("long edited inline answers wrap without moving the question when toggled",
   await expect(blank.locator(".blank-reserve")).toHaveCSS("opacity", "0");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() =>
+    blank.evaluate((element) => ({
+      reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      maskTransition: getComputedStyle(element, "::before").transitionProperty,
+      glintAnimation: getComputedStyle(element, "::after").animationName,
+    })),
+  ).toEqual({
+    reducedMotion: true,
+    maskTransition: "none",
+    glintAnimation: "none",
+  });
   await blank.click();
   await expect(blank.locator(".blank-reserve")).toHaveCSS("opacity", "1");
-  expect(await blank.evaluate((el) => el.getAnimations({ subtree: true }).some((animation) => animation.playState === "running"))).toBe(false);
+  await expect.poll(() =>
+    blank.evaluate((element) =>
+      element.getAnimations({ subtree: true }).some((animation) => animation.playState === "running"),
+    ),
+  ).toBe(false);
   await first(page).getByRole("button", { name: "問題の編集とタグ" }).click();
   await page.getByRole("button", { name: "問題文・赤字・空欄・解答を編集" }).click();
   await page.getByRole("dialog").getByText("問題の重要度・空欄の詳細", { exact: true }).click();
