@@ -42,3 +42,18 @@ test("the p.40 blank reveals the corrected reading of 阿倍比羅夫", async ({
   await expect(blank.locator("rt")).toBeVisible();
   await expect(blank.locator("rt")).toHaveText("あべのひらふ");
 });
+
+test("the p.57 answer and note use the reviewed historical readings", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "絞り込み", exact: true }).click();
+  const filters = page.getByRole("dialog");
+  const questionId = "jp-kana-001-p057-c17-q03";
+  await filters.getByRole("searchbox").fill(questionId);
+  await filters.getByRole("button", { name: "この条件で表示" }).click();
+  const blank = page.locator(`[data-blank-id="${questionId}-b02"] .blank`);
+  const red = page.locator(`[data-segment-id="${questionId}-n01-r01"]`);
+  await blank.click();
+  await expect(blank.locator("rt")).toHaveText(["さんぜ", "いっしん", "のほう"]);
+  await red.click();
+  await expect(red.locator("rt")).toHaveText("げんしょう");
+});

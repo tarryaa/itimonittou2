@@ -73,6 +73,13 @@ def draft(text):
 
 entries = {}
 answers = {a['id']: a for a in source['answers']}
+pages = {p['id']: p['page_number'] for p in source['pages']}
+
+def segment_text(seg):
+    if seg['type'] == 'blank':
+        answer = answers.get(seg.get('answer_id'), {})
+        return str(answer.get('fill_text') or answer.get('text', ''))
+    return seg.get('text', '')
 
 def add(key, text, page, context):
     if isinstance(text, (int, float)):
@@ -82,14 +89,13 @@ def add(key, text, page, context):
     entries[key] = {'text': text, 'page': page, 'context': context}
 
 for q in sorted(source['questions'], key=lambda q: int(q['page_id'].split('p')[-1]) if q['page_id'].split('p')[-1].isdigit() else 0):
-    page = next((p['page_number'] for p in source['pages'] if p['id'] == q['page_id']), 0)
-    context = ''.join(s.get('text', '□') for s in q['segments'])
-    for seg in q['segments'] + [s for n in q.get('notes', []) for s in n.get('segments', [])]:
-        if seg['type'] == 'blank':
-            answer = answers.get(seg.get('answer_id'), {})
-            add(seg['id'], answer.get('fill_text') or answer.get('text', ''), page, context)
-        elif seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
-            add(seg['id'], seg.get('text', ''), page, context)
+    page = pages.get(q['page_id'], 0)
+    passages = [q['segments']] + [note.get('segments', []) for note in q.get('notes', [])]
+    for passage in passages:
+        context = ''.join(map(segment_text, passage))
+        for seg in passage:
+            if seg['type'] in {'blank', 'red_text'} or seg.get('style', {}).get('color') == 'red':
+                add(seg['id'], segment_text(seg), page, context)
 for extra in source.get('page_extras', []):
     for seg in extra.get('segments', []):
         if seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
@@ -97,7 +103,7 @@ for extra in source.get('page_extras', []):
 # Match TableContent's derived segment IDs for masked textual cells.
 metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id'}
 for table in source.get('tables', []):
-    page = next((p['page_number'] for p in source['pages'] if p['id'] == table['page_id']), 0)
+    page = pages.get(table['page_id'], 0)
     def walk(value, path, mask=False):
         if isinstance(value, (str, int, float)):
             if mask: add(f"{table['id']}-{path}", value, page, table.get('heading', '図表'))
@@ -125,19 +131,21 @@ for key, item in entries.items():
 review = []
 for number, (text, items) in enumerate(sorted(groups.items(), key=lambda pair: min(x[1]['page'] for x in pair[1]))):
     review.append({'id': f'r{number:04}', 'text': text, 'draft': draft(text), 'pages': sorted(set(i['page'] for _, i in items)), 'context': items[0][1]['context'], 'segments': [key for key, _ in items]})
-if REVIEW:
-    (REVIEW/'all.json').write_text(json.dumps(review, ensure_ascii=False, indent=2))
-    (REVIEW/'entries.json').write_text(json.dumps(entries, ensure_ascii=False, indent=2))
-    for i in range(4):
-        chunk = review[i * len(review)//4:(i+1)*len(review)//4]
-        (REVIEW/f'group-{i+1}.json').write_text(json.dumps(chunk, ensure_ascii=False, indent=2))
-    print(json.dumps({'targetSegments':len(entries),'uniqueTexts':len(review),'groups':[len(review[i*len(review)//4:(i+1)*len(review)//4]) for i in range(4)]}))
-
 # Corrections use exact spelling and optional segment-specific context.
 overrides = json.loads((ROOT / 'scripts/readings-overrides.json').read_text())
 overrides_by_id = {
     'jp-kana-001-p028-c07-q03-s02-b02': '{秦|はた}',
     'jp-kana-001-p034-c09-q06-n02-r01': '{高麗|こま}',
+    # These boxes contain only the part before the following kanji.
+    'jp-kana-001-p046-c13-q06-b02': '{八|はっ}',  # 八省
+    'jp-kana-001-p062-c18-q07-s01-n01-r02': '{律|りっ}',  # 律宗
+    'jp-kana-001-p069-c20-q19-b02': '{北|ほっ}',  # 北家
+    'jp-kana-001-p077-c23-q02-b01': '{北|ほっ}',  # 北家
+    'jp-kana-001-p126-c39-q03-s02-b02': '{北|ほく}',  # 北朝
+    # The early service group, a prince's name, and the ministry.
+    'jp-kana-001-p032-c08-q06-s01-n01-r03': '{刑部|おしさかべ}',
+    'jp-kana-001-p046-c13-q03-b01': '{刑部|おさかべ}',
+    'jp-kana-001-p047-c13-q09-s05-b01': '{刑部|ぎょうぶ}',
     # The court official in the 応天門の変 and the Buddhist monk.
     'jp-kana-001-p074-c22-q04-b02': '{源信|みなもとのまこと}',
     'jp-kana-001-p083-c25-q04-r02': '{源信|げんしん}',
@@ -153,6 +161,8 @@ for item in review:
     for key in item['segments']:
         base = item['text']
         markup = overrides_by_id.get(key, overrides.get(base, item['draft']))
+        if REVIEW:
+            entries[key]['reading_markup'] = markup
         if pattern.sub(r'\1', markup) != base:
             raise ValueError(f'Base text changed for {key}: {markup}')
         ruby = []
@@ -174,5 +184,7 @@ for item in review:
             missing.append((key, base, markup))
 (ROOT / 'src/readings.generated.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')) + '\n')
 if REVIEW:
+    (REVIEW/'all.json').write_text(json.dumps(review, ensure_ascii=False, indent=2))
+    (REVIEW/'entries.json').write_text(json.dumps(entries, ensure_ascii=False, indent=2))
     (REVIEW / 'unresolved.json').write_text(json.dumps(missing, ensure_ascii=False, indent=2))
 print(f'{len(result)}/{len(entries)} annotations, {len(missing)} entries with one or more unresolved characters')
