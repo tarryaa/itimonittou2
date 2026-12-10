@@ -148,8 +148,14 @@ for table in source.get('tables', []):
                 walk(cell, f'diagram-{i}-{j}')
             elif cell.get('red'):
                 add(f"{table['id']}-diagram-{i}-{j}", cell['text'], page, table.get('heading', '図'))
+    if tree := table.get('tree'):
+        def walk_tree(node, path):
+            if 'parts' in node: walk(node, path)
+            for i, child in enumerate(node.get('children', [])):
+                walk_tree(child, f'{path}-{i}')
+        walk_tree(tree['root'], 'tree')
     for key, val in table.items():
-        if key not in metadata and key not in {'columns','rows'}: walk(val, key)
+        if key not in metadata and key not in {'columns','rows','tree'}: walk(val, key)
 
 groups = {}
 for key, item in entries.items():

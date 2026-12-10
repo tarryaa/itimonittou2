@@ -78,6 +78,12 @@ export interface SourceDiagram {
   note?: string;
   legend?: string[];
 }
+export interface SourceTreeNode {
+  text: string;
+  parts?: { text: string; red?: boolean }[];
+  later?: boolean;
+  children?: SourceTreeNode[];
+}
 export interface TemplePlan {
   label: string;
   blank_id: string;
@@ -110,6 +116,7 @@ export interface SourceTable {
   rows?: unknown[][];
   illustration?: { asset: string; alt: string };
   diagram?: SourceDiagram;
+  tree?: { root: SourceTreeNode; note?: string };
   temple_plans?: TemplePlan[];
   city_plan?: { layout?: "heian"; markers: CityPlanMarker[]; note?: string };
   [key: string]: unknown;

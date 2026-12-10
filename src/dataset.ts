@@ -47,6 +47,16 @@ function validDiagram(value: unknown): boolean {
       );
   });
 }
+function validTreeNode(node: unknown, depth = 0): boolean {
+  return depth < 8 && record(node) && id(node.text) &&
+    (node.later === undefined || typeof node.later === "boolean") &&
+    (node.parts === undefined || (Array.isArray(node.parts) &&
+      node.parts.every((part) => record(part) && id(part.text) &&
+        (part.red === undefined || typeof part.red === "boolean")) &&
+      node.parts.map((part) => part.text).join("") === node.text)) &&
+    (node.children === undefined || (Array.isArray(node.children) &&
+      node.children.length <= 12 && node.children.every((child) => validTreeNode(child, depth + 1))));
+}
 function validTemplePlans(value: unknown): boolean {
   return Array.isArray(value) && value.length > 0 && value.length <= 12 &&
     value.every((plan) =>
@@ -182,6 +192,8 @@ export function parseDataset(input: unknown): Dataset {
           !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t.illustration.asset) ||
           typeof t.illustration.alt !== "string")) ||
       (t.diagram !== undefined && !validDiagram(t.diagram)) ||
+      (t.tree !== undefined && (!record(t.tree) || !validTreeNode(t.tree.root) ||
+        (t.tree.note !== undefined && typeof t.tree.note !== "string"))) ||
       (t.temple_plans !== undefined && !validTemplePlans(t.temple_plans)) ||
       (t.city_plan !== undefined && !validCityPlan(t.city_plan)) ||
       (t.rows !== undefined &&

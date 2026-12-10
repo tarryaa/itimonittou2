@@ -433,6 +433,45 @@ html[data-theme] .source-table table {
   margin: 4px 0 10px;
   border-radius: 4px;
 }
+.source-tree {
+  margin: 6px 0 10px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.source-tree ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.source-tree li > ul {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--rule);
+}
+.source-tree li > ul > li {
+  position: relative;
+  padding-top: 5px;
+}
+.source-tree li > ul > li::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: -10px;
+  width: 10px;
+  border-top: 1px solid var(--rule);
+}
+.source-tree-node {
+  width: fit-content;
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.source-tree-node.is-later {
+  border-style: dashed;
+}
+.source-tree figcaption {
+  margin-top: 6px;
+}
 .source-diagram {
   margin: 4px 0 10px;
   max-width: 320px;

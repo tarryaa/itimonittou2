@@ -111,3 +111,28 @@ test("the estate hierarchy and Heian conflict summaries fit a phone viewport", a
   await expect(heiji.getByRole("cell", { name: "×", exact: true })).toHaveAttribute("colspan", "3");
   await expect(heiji.getByRole("cell", { name: "平重盛", exact: true })).toBeVisible();
 });
+
+test("Kamakura charts preserve branches and reveal red terms on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  async function findFigure(suffix: string, name: string) {
+    await page.getByRole("button", { name: /^絞り込み/ }).click();
+    const filters = page.getByRole("dialog");
+    const id = `jp-kana-001-${suffix}`;
+    await filters.getByRole("searchbox").fill(id);
+    await filters.getByRole("button", { name: "この条件で表示" }).click();
+    return page.locator(`[data-qid="${id}"]`).getByRole("figure", { name });
+  }
+  const families = await findFigure("p103-c31-q23", "五摂家の分立");
+  const takatsukasa = families.locator(".red-segment").nth(1);
+  await takatsukasa.tap();
+  await expect(takatsukasa.locator("rt")).toHaveText("たかつかさ");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const organs = await findFigure("p106-c32-q20", "鎌倉幕府の機構");
+  await expect(organs.getByText("中央（鎌倉）", { exact: true })).toBeVisible();
+  await expect(organs.getByText("地方（諸国）", { exact: true })).toBeVisible();
+  const later = organs.locator(".source-tree-node.is-later");
+  await expect(later).toHaveCount(4);
+  await expect(later.nth(1)).toHaveCSS("border-top-style", "dashed");
+});

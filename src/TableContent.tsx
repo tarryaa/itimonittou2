@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Answer, Segment, SourceTable } from "./model";
+import type { Answer, Segment, SourceTable, SourceTreeNode } from "./model";
 import { Segments } from "./Segments";
 
 type Props = {
@@ -24,6 +24,7 @@ const metadata = new Set([
   "figure_id",
   "illustration",
   "diagram",
+  "tree",
   "temple_plans",
   "city_plan",
   "column_groups",
@@ -158,13 +159,23 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
       </div>
     );
   };
+  const treeNode = (node: SourceTreeNode, path: string): ReactNode => (
+    <li key={path}>
+      <div className={node.later ? "source-tree-node is-later" : "source-tree-node"}>
+        {node.parts ? value(node, path) : node.text}
+      </div>
+      {!!node.children?.length && (
+        <ul>{node.children.map((child, index) => treeNode(child, `${path}-${index}`))}</ul>
+      )}
+    </li>
+  );
   const wideTable = (table.column_groups?.length ?? 0) >= 6;
   const heian = table.city_plan?.layout === "heian";
   const contentKeys = Object.keys(table).filter(
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),
   );
   const hasContent =
-    !!table.illustration || !!table.diagram || !!table.temple_plans || !!table.city_plan || !!table.rows?.length ||
+    !!table.illustration || !!table.diagram || !!table.tree || !!table.temple_plans || !!table.city_plan || !!table.rows?.length ||
     !!table.columns?.length || contentKeys.length > 0;
   return (
     <details className="source-table" ref={root} open={!table.illustration}>
@@ -179,6 +190,12 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
       )}
       {table.title && table.heading && table.title !== table.heading && (
         <p>{table.title}</p>
+      )}
+      {table.tree && (
+        <figure className="source-tree" aria-label={table.heading || table.title || "系統図"}>
+          <ul>{treeNode(table.tree.root, "tree")}</ul>
+          {table.tree.note && <figcaption>{table.tree.note}</figcaption>}
+        </figure>
       )}
       {table.diagram && (
         <figure

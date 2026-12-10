@@ -327,6 +327,25 @@ describe("diagram ownership and import robustness", () => {
     expect(find("p092-c28-q13-s02").answers.map((answer) => answer.blank_id.slice(-3))).toEqual(["b02"]);
     expect(find("p096-c30-q11-s01").answers[0].text).toBe("鳥獣人物戯画");
   });
+  it("places the Kamakura trees beside their questions and retains the photographed blanks", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 100 && q.pageNumber <= 111)).toHaveLength(132);
+    const families = find("p103-c31-q23").tables[0].tree!.root;
+    expect(families.children?.map((node) => node.children?.map((child) => child.text))).toEqual([
+      ["③ 鷹司家"], ["④ 二条家", "⑤ 一条家"],
+    ]);
+    expect(find("p106-c32-q20").tables[0].tree?.root.children?.[0]).toMatchObject({
+      text: "執権・連署", later: true,
+    });
+    expect(find("p106-c32-q16-s01").answers[0].fill_text).toBe("新補率法");
+    expect(find("p108-c32-q24").answers[0]).toMatchObject({ text: "三浦泰村", fill_text: "三浦" });
+    expect(find("p106-c32-q20-s01")).toMatchObject({ pageNumber: 107 });
+    const invalid = structuredClone(reviewed);
+    invalid.tables!.find((table) => table.id.endsWith("p103-fig01"))!.tree!.root.text = "";
+    expect(() => parseDataset(invalid)).toThrow(/図表/);
+  });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);
     (bad.tables![0] as any).rows = ["bad"];
