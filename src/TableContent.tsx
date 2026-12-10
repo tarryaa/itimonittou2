@@ -182,7 +182,7 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
       )}
       {table.diagram && (
         <figure
-          className={`source-diagram${table.diagram.layout === "map" ? " is-map" : ""}`}
+          className={`source-diagram${table.diagram.layout ? ` is-${table.diagram.layout}` : ""}`}
           aria-label={table.heading || table.title || "関係図"}
         >
           <div className={`source-diagram-panels${table.diagram.panels.length === 3 ? " has-three-panels" : ""}`}>
@@ -191,7 +191,7 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
                 {panelIndex > 0 && table.diagram?.layout !== "map" &&
                   <span className="source-diagram-arrow" aria-hidden="true">→</span>}
                 <div className="source-diagram-panel" role="group" aria-label={panel.title}>
-                  <strong>{panel.title}</strong>
+                  {table.diagram?.layout !== "hierarchy" && <strong>{panel.title}</strong>}
                   <div className="source-diagram-grid" style={{
                     gridTemplateColumns: `repeat(${panel.columns ?? 4}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${panel.rows ?? 4}, minmax(24px, auto))`,
@@ -200,12 +200,16 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
                       <span
                         key={cellIndex}
                         className={`source-diagram-cell${cell.marker ? " is-marker" : ""}`}
+                        data-row={cell.row}
+                        data-column={cell.column}
                         style={{
                           gridColumn: `${cell.column} / span ${cell.width}`,
                           gridRow: `${cell.row} / span ${cell.height ?? 1}`,
                         }}
                       >
-                        {cell.red
+                        {cell.parts
+                          ? <span>{value(cell, `diagram-${panelIndex}-${cellIndex}`)}</span>
+                          : cell.red
                           ? red(cell.text, `diagram-${panelIndex}-${cellIndex}`)
                           : cell.text}
                       </span>

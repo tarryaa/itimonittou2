@@ -144,7 +144,9 @@ for table in source.get('tables', []):
         for j, cell in enumerate(row): walk(cell, f'row-{i}-{j}')
     for i, panel in enumerate(table.get('diagram', {}).get('panels', [])):
         for j, cell in enumerate(panel['cells']):
-            if cell.get('red'):
+            if 'parts' in cell:
+                walk(cell, f'diagram-{i}-{j}')
+            elif cell.get('red'):
                 add(f"{table['id']}-diagram-{i}-{j}", cell['text'], page, table.get('heading', '図'))
     for key, val in table.items():
         if key not in metadata and key not in {'columns','rows'}: walk(val, key)
@@ -201,6 +203,23 @@ overrides_by_id = {
     # The court official in the 応天門の変 and the Buddhist monk.
     'jp-kana-001-p074-c22-q04-b02': '{源信|みなもとのまこと}',
     'jp-kana-001-p083-c25-q04-r02': '{源信|げんしん}',
+    # The printed note masks only 太 or 大 in each compound.
+    'jp-kana-001-p094-c29-q05-n01-photo-r02': '{太|だい}',  # 太政官
+    'jp-kana-001-p094-c29-q05-n01-photo-r04': '{太|だい}',  # 太政大臣
+    'jp-kana-001-p094-c29-q05-n01-photo-r06': '{太|だい}',  # 太上天皇
+    'jp-kana-001-p094-c29-q05-n01-photo-r08': '{太|たい}',  # 皇太子
+    'jp-kana-001-p094-c29-q05-n01-photo-r10': '{太|たい}',  # 皇太后
+    'jp-kana-001-p094-c29-q05-n01-photo-r12': '{太|たい}',  # 太閤
+    'jp-kana-001-p094-c29-q05-n01-photo-r14': '{太|たい}',  # 好太王碑
+    'jp-kana-001-p094-c29-q05-n01-photo-r16': '{大|だ}',  # 大宰府
+    'jp-kana-001-p094-c29-q05-n01-photo-r18': '{太|だ}',  # 太宰治
+    'jp-kana-001-p094-c29-q05-n01-photo-r20': '{太|だ}',  # 太宰春台
+    'jp-kana-001-p094-c29-q05-n01-photo-r22': '{太|おおの}',  # 太安万侶
+    'jp-kana-001-p094-c29-q05-n01-photo-r24': '{大|おお}',  # 大田文
+    'jp-kana-001-p094-c29-q05-n01-photo-r26': '{太|たい}',  # 太平記
+    'jp-kana-001-p094-c29-q05-n01-photo-r28': '{太|たい}',  # 太平洋
+    'jp-kana-001-p094-c29-q05-n01-photo-r30': '{大|たい}',  # 大西洋
+    'jp-kana-001-p094-c29-q05-n01-photo-r32': '{大|おお}',  # 大伴氏
 }
 unknown_terms = overrides.keys() - groups.keys()
 unknown_ids = overrides_by_id.keys() - entries.keys()

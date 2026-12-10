@@ -70,9 +70,10 @@ export interface DiagramCell {
   height?: number;
   red?: boolean;
   marker?: boolean;
+  parts?: { text: string; red?: boolean }[];
 }
 export interface SourceDiagram {
-  layout?: "map";
+  layout?: "map" | "hierarchy";
   panels: { title: string; cells: DiagramCell[]; columns?: number; rows?: number }[];
   note?: string;
   legend?: string[];

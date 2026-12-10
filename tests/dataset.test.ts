@@ -128,6 +128,10 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p071-c21-q04-a01",
       "jp-kana-001-p072-c21-q10-a02",
       "jp-kana-001-p076-c22-q13-a02",
+      "jp-kana-001-p086-c26-q11-s04-a03",
+      "jp-kana-001-p087-c26-q17-a02",
+      "jp-kana-001-p092-c28-q13-s02-a01",
+      "jp-kana-001-p097-c30-q12-a02",
     ]);
     expect(reviewed.answers.map((a) => a.id)).toEqual([
       ...raw.answers.map((a) => a.id).filter((id) => !retired.has(id)),
@@ -306,6 +310,22 @@ describe("diagram ownership and import robustness", () => {
     expect(table.title).toBe("藤原氏の他氏排斥事件（まとめ）");
     expect(table.rows).toHaveLength(5);
     expect(table.rows?.[2]?.[3]).toBe("橘広相");
+  });
+  it("preserves the figure and the battles' two summaries with their questions", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 86 && q.pageNumber <= 97)).toHaveLength(125);
+    const hierarchy = find("p087-c26-q19").tables[0].diagram!;
+    expect(hierarchy.layout).toBe("hierarchy");
+    expect(hierarchy.panels[0].cells).toContainEqual(expect.objectContaining({
+      text: "名主・田堵", parts: [{ text: "名主", red: true }, { text: "・田堵" }],
+    }));
+    expect(find("p093-c29-q03-s05").tables[0].rows?.[1]).toEqual(["×", "×", "×", "×"]);
+    expect(find("p093-c29-q04-s02").tables[0].rows?.[1]?.[0]).toMatchObject({ col_span: 3 });
+    expect(find("p097-c30-q12").answers.map((answer) => answer.text)).toEqual(["平家納経"]);
+    expect(find("p092-c28-q13-s02").answers.map((answer) => answer.blank_id.slice(-3))).toEqual(["b02"]);
+    expect(find("p096-c30-q11-s01").answers[0].text).toBe("鳥獣人物戯画");
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

@@ -484,6 +484,55 @@ html[data-theme] .source-table table {
   outline: 0;
   font-size: 14px;
 }
+.source-diagram.is-hierarchy {
+  max-width: 460px;
+  color: var(--ink);
+}
+.source-diagram.is-hierarchy .source-diagram-panels {
+  grid-template-columns: minmax(0, 1fr);
+}
+.source-diagram.is-hierarchy .source-diagram-grid {
+  column-gap: 2px;
+  row-gap: 10px;
+}
+.source-diagram.is-hierarchy .source-diagram-cell {
+  position: relative;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.source-diagram.is-hierarchy .is-marker {
+  outline: 0;
+  color: var(--muted);
+}
+.source-diagram.is-hierarchy .source-diagram-cell:not(.is-marker):not([data-row="1"]):not([data-row="6"])::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  height: 11px;
+  border-left: 1px solid var(--rule);
+  pointer-events: none;
+}
+.source-diagram.is-hierarchy .source-diagram-cell[data-row="5"]:not(.is-marker)::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 11px;
+  border-left: 1px solid var(--rule);
+  pointer-events: none;
+}
+.source-diagram.is-hierarchy .source-diagram-cell[data-row="1"][data-column="6"]::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 4px;
+  border-top: 1px solid var(--rule);
+  pointer-events: none;
+}
 .source-diagram-legend {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));

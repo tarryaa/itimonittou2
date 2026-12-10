@@ -24,10 +24,11 @@ const validTrack = (n: unknown, min: number, max: number): n is number =>
   finite(n) && Number.isInteger(n) && n >= min && n <= max;
 function validDiagram(value: unknown): boolean {
   if (!record(value) ||
-    (value.layout !== undefined && value.layout !== "map") ||
+    (value.layout !== undefined && value.layout !== "map" && value.layout !== "hierarchy") ||
     (value.note !== undefined && typeof value.note !== "string") ||
     (value.legend !== undefined && (!Array.isArray(value.legend) || !value.legend.every(id))) ||
-    !Array.isArray(value.panels) || !validTrack(value.panels.length, 2, 3)) return false;
+    !Array.isArray(value.panels) ||
+    (value.layout === "hierarchy" ? value.panels.length !== 1 : !validTrack(value.panels.length, 2, 3))) return false;
   return value.panels.every((panel) => {
     if (!record(panel) || !id(panel.title) || !Array.isArray(panel.cells) || !panel.cells.length) return false;
     const columns = panel.columns ?? 4;
@@ -39,7 +40,10 @@ function validDiagram(value: unknown): boolean {
         validTrack(cell.row, 1, rows) &&
         (cell.height === undefined || validTrack(cell.height, 1, rows + 1 - cell.row)) &&
         (cell.red === undefined || typeof cell.red === "boolean") &&
-        (cell.marker === undefined || typeof cell.marker === "boolean"),
+        (cell.marker === undefined || typeof cell.marker === "boolean") &&
+        (cell.parts === undefined || (Array.isArray(cell.parts) && cell.parts.every((part: unknown) =>
+          record(part) && id(part.text) && (part.red === undefined || typeof part.red === "boolean"),
+        ) && cell.parts.map((part) => part.text).join("") === cell.text)),
       );
   });
 }

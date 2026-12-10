@@ -85,3 +85,29 @@ test("the Fujiwara summary follows its question and reveals historical readings"
   await expect(rows.nth(3).getByRole("cell").last()).toHaveText("橘広相");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("the estate hierarchy and Heian conflict summaries fit a phone viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  async function search(suffix: string) {
+    await page.getByRole("button", { name: /^絞り込み/ }).click();
+    const filters = page.getByRole("dialog");
+    const id = `jp-kana-001-${suffix}`;
+    await filters.getByRole("searchbox").fill(id);
+    await filters.getByRole("button", { name: "この条件で表示" }).click();
+    return page.locator(`[data-qid="${id}"]`);
+  }
+  const question = await search("p087-c26-q19");
+  const hierarchy = question.getByRole("figure", { name: "荘園公領制の仕組み" });
+  await expect(hierarchy).toContainText("下人・所従");
+  const landholders = hierarchy.locator('[data-row="6"] .red-segment');
+  await landholders.tap();
+  await expect(landholders.locator("rt")).toHaveText("なぬし");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const hogen = (await search("p093-c29-q03-s05")).getByRole("table");
+  await expect(hogen.getByRole("row").nth(1).getByRole("cell")).toHaveCount(4);
+  const heiji = (await search("p093-c29-q04-s02")).getByRole("table");
+  await expect(heiji.getByRole("cell", { name: "×", exact: true })).toHaveAttribute("colspan", "3");
+  await expect(heiji.getByRole("cell", { name: "平重盛", exact: true })).toBeVisible();
+});
