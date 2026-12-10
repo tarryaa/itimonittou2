@@ -77,7 +77,7 @@ describe("lossless source dataset", () => {
   it("reports source omissions and draft status without silently correcting source", () => {
     const { warnings } = validateDataset(raw);
     expect(warnings.some((s) => s.includes("98・99"))).toBe(true);
-    expect(warnings.some((s) => s.includes("33・45・125"))).toBe(true);
+    expect(warnings.some((s) => s.includes("問題本文が未収録のページ: 125"))).toBe(true);
     expect(warnings.some((s) => s.includes("本番利用不可"))).toBe(true);
     expect(raw.ready_for_production).toBe(false);
   });
@@ -171,7 +171,7 @@ describe("diagram ownership and import robustness", () => {
     expect(applyMaterialCorrections(old).tables).toContain(imported);
   });
 
-  it("keeps all six temple plans tied to their original blanks and retains one printed p.33 hint", () => {
+  it("keeps all six temple plans tied to their original blanks", () => {
     const reviewed = applyMaterialCorrections(raw);
     const questions = normalizeDataset(parseDataset(reviewed));
     const diagramQuestion = questions.find((q) => q.id.endsWith("p037-c10-q07-s02"))!;
@@ -188,8 +188,6 @@ describe("diagram ownership and import robustness", () => {
     expect(easternTowers).toHaveLength(2);
     expect(southernTowers).toHaveLength(2);
     expect(easternTowers.every((tower) => tower.row < southernTowers[0].row)).toBe(true);
-    expect(reviewed.page_extras!.filter((e) => e.page_id.endsWith("p033")).map((e) => e.id))
-      .toEqual(["jp-kana-001-p033-extra01"]);
 
     const bad = structuredClone(reviewed);
     const [planA, planB] = bad.tables!.find((t) => t.id.endsWith("p037-fig01"))!.temple_plans!;
@@ -212,9 +210,29 @@ describe("diagram ownership and import robustness", () => {
     const rankTable = table("p049-c14-q10");
     expect(rankTable.rows).toHaveLength(9);
     expect(rankTable.rows![0][0]).toMatchObject({ row_span: 5 });
-    expect(rankTable.rows!.at(-1)!.slice(-2)).toEqual(["令史", "下国目"]);
-    const hint = reviewed.page_extras!.find((e) => e.id.endsWith("p045-extra01"))!;
-    expect(hint.segments!.map((s) => s.text).join("")).toContain("（ ）と〔 〕");
+    expect(rankTable.rows!.at(-1)!.slice(-2)).toEqual(["令使", "下国目"]);
+  });
+
+  it("preserves the reviewed answers, stars and diagram bindings on pages 50–61", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 50 && q.pageNumber <= 61)).toHaveLength(133);
+    expect(find("p051-c15-q05-s02").answers.map((a) => a.fill_text)).toEqual(["2", "1", "120"]);
+    expect(find("p052-c15-q09").source.notes[0].segments.map((s) => s.text).join(""))
+      .toBe("職田も租は免除されたが、郡司職田の租は免除されなかった。");
+    expect(find("p052-c15-q14").source.importance_stars).toBe(2);
+    expect(find("p052-c15-q15").tables[0].rows?.[1][1]).toMatchObject({ col_span: 3 });
+    expect(find("p054-c16-q03").answers[1].fill_text).toBe("朝堂院・大極殿");
+    const diagram = find("p055-c16-q04-s04");
+    expect(diagram.tables[0].city_plan!.markers.map((marker) => marker.blank_id))
+      .toEqual(diagram.source.segments.filter((s) => s.type === "blank").map((s) => s.id));
+    expect(diagram.answers.map((a) => a.fill_text)).toEqual(["宮城（大内裏）", "外", "右", "左", "西", "東", "朱雀", "羅城"]);
+    expect(find("p060-c17-q19").answers[1].fill_text).toBe("天智");
+    expect(find("p061-c18-q03").answers[0].fill_text).toBe("法相宗・華厳宗・律宗・倶舎宗");
+    const plan = reviewed.tables!.find((t) => t.id.endsWith("p055-t01"))!.city_plan!;
+    plan.markers[0].answer_id = plan.markers[1].answer_id;
+    expect(() => parseDataset(reviewed)).toThrow(/平城京図の空欄参照/);
   });
 
   it("attaches diagrams to the question identified by exact blank/answer IDs", () => {

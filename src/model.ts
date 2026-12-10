@@ -89,6 +89,15 @@ export interface TemplePlan {
     column: number;
   }[];
 }
+export interface CityPlanMarker {
+  label: string;
+  blank_id: string;
+  answer_id: string;
+  x: number;
+  y: number;
+  suffix?: string;
+  hint?: string;
+}
 export interface SourceTable {
   id: string;
   page_id: string;
@@ -101,6 +110,7 @@ export interface SourceTable {
   illustration?: { asset: string; alt: string };
   diagram?: SourceDiagram;
   temple_plans?: TemplePlan[];
+  city_plan?: { markers: CityPlanMarker[]; note?: string };
   [key: string]: unknown;
 }
 export interface PageExtra {

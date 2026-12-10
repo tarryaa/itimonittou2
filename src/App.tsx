@@ -33,7 +33,7 @@ import type {
   Answer,
   PageExtra,
 } from "./model";
-import { normalizeDataset, parseDataset, validateDataset } from "./dataset";
+import { isLearningHint, normalizeDataset, parseDataset, validateDataset } from "./dataset";
 import { applyMaterialCorrections } from "./material-corrections";
 import {
   emptyStudy,
@@ -152,7 +152,7 @@ const QuestionCard = memo(function QuestionCard({
   const answers = edit?.answers ?? item.answers;
   const branch = q.kind === "subquestion";
   const planBlanks = new Map(item.tables.flatMap((table) =>
-    (table.temple_plans ?? []).flatMap(({ blank_id, answer_id }) => {
+    [...(table.temple_plans ?? []), ...(table.city_plan?.markers ?? [])].flatMap(({ blank_id, answer_id }) => {
       const segment = q.segments.find((s) =>
         s.id === blank_id && s.type === "blank" && s.answer_id === answer_id,
       );
@@ -722,11 +722,14 @@ export default function App() {
         : 0,
     [state?.filters],
   );
+  const pageExtras = useMemo(() => data?.page_extras?.filter((extra) => !isLearningHint(extra)) ?? [], [data]);
   const emptyPages = useMemo(() => {
     if (!data) return [];
     const occupied = new Set(data.questions.map((q) => q.page_id));
-    return data.pages.filter((p) => !occupied.has(p.id));
-  }, [data]);
+    const supplementalPages = new Set([...pageExtras, ...(data.tables ?? [])].map((extra) => extra.page_id));
+    return data.pages.filter((p) => !occupied.has(p.id) &&
+      (p.content_type !== "learning_hint" || supplementalPages.has(p.id)));
+  }, [data, pageExtras]);
   const renderRow = useCallback(
     (q: StudyQuestion, i: number) => {
       if (!state || !data) return null;
@@ -770,7 +773,7 @@ export default function App() {
                   <h3>
                     p.{p.page_number} {p.chapter}
                   </h3>
-                  {data.page_extras
+                  {pageExtras
                     ?.filter((e) => e.page_id === p.id)
                     .map((e) => (
                       <ExtraContent extra={e} key={e.id} all={all} />
@@ -785,7 +788,8 @@ export default function App() {
                         answers={data.answers}
                       />
                     ))}
-                  {!data.page_extras?.some((e) => e.page_id === p.id) && (
+                  {!pageExtras.some((e) => e.page_id === p.id) &&
+                    !data.tables?.some((t) => t.page_id === p.id) && (
                     <p className="muted">
                       このページの本文は教材JSONに収録されていません。
                     </p>
@@ -805,6 +809,7 @@ export default function App() {
       action,
       activeFilter,
       emptyPages,
+      pageExtras,
     ],
   );
   const audit = useMemo(

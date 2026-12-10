@@ -133,7 +133,7 @@ test("a later chapter restores its question anchor and screen offset after immed
   await bounded(page);
 });
 
-test("standalone supplemental pages remain in continuous reading order", async ({
+test("continuous reading skips the two study-hint pages and keeps the surrounding questions", async ({
   page,
 }) => {
   await start(page);
@@ -147,8 +147,12 @@ test("standalone supplemental pages remain in continuous reading order", async (
         name: new RegExp(`p\\.${pageNumber} `),
       }),
     });
-    await expect(extra).toBeAttached();
-    await expect(extra).toContainText("学習のヒント");
+    await expect(extra).toHaveCount(0);
+    await expect(card(page, preceding.id)).toBeAttached();
+    const following = questions.find((q) => q.pageNumber > pageNumber)!;
+    await navigate(page, following.id);
+    await expect(card(page, following.id)).toBeAttached();
+    await expect(page.locator(".empty-page").filter({ hasText: "学習のヒント" })).toHaveCount(0);
     await bounded(page);
   }
 });

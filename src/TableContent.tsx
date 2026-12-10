@@ -25,6 +25,7 @@ const metadata = new Set([
   "illustration",
   "diagram",
   "temple_plans",
+  "city_plan",
   "column_groups",
   "col_span",
   "row_span",
@@ -162,7 +163,7 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),
   );
   const hasContent =
-    !!table.illustration || !!table.diagram || !!table.temple_plans || !!table.rows?.length ||
+    !!table.illustration || !!table.diagram || !!table.temple_plans || !!table.city_plan || !!table.rows?.length ||
     !!table.columns?.length || contentKeys.length > 0;
   return (
     <details className="source-table" ref={root} open={!table.illustration}>
@@ -250,6 +251,35 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
             );
           })}
         </div>
+      )}
+      {table.city_plan && (
+        <figure className="city-plan">
+          <div className="city-plan-map" role="img" aria-label="平城京の配置。北に1、北東の張り出しに2。西側に3と5、東側に4と6。中央の南北軸に7、その南端に8。">
+            <span className="city-plan-grid city-plan-center" />
+            <span className="city-plan-grid city-plan-northwest" />
+            <span className="city-plan-grid city-plan-east" />
+            <span className="city-plan-palace" />
+            <span className="city-plan-axis" />
+            <span className="city-plan-north-edge">北辺</span>
+            <span className="city-plan-north">↑ 北</span>
+            {table.city_plan.markers.map((marker) => (
+              <span className="city-plan-marker" key={marker.label}
+                style={{ left: `${marker.x}%`, top: `${marker.y}%` }}>{marker.label}</span>
+            ))}
+          </div>
+          <ol className="city-plan-answers" aria-label="図の空欄">
+            {table.city_plan.markers.map((marker) => (
+              <li key={marker.label} aria-label={`図の空欄 ${marker.label}`}>
+                <span className="city-plan-index" aria-hidden="true">{marker.label}</span>
+                <span>
+                  {renderPlanBlank?.(marker.blank_id, marker.answer_id)}{marker.suffix}
+                  {marker.hint && <small className="city-plan-hint">{marker.hint}</small>}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {table.city_plan.note && <figcaption>{table.city_plan.note}</figcaption>}
+        </figure>
       )}
       {(table.rows || table.columns) && (
         <div

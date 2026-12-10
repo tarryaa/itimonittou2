@@ -21,11 +21,31 @@ test("reviewed maps preserve their labels and wide tables scroll independently o
   const ranks = await search("jp-kana-001-p049-c14-q10");
   const region = ranks.getByRole("region", { name: "律令制下の官位相当制" });
   await expect(region.getByRole("table").locator("tbody tr")).toHaveCount(9);
-  await expect(region.getByRole("table").locator("tbody tr").last()).toContainText("下国目");
+  const lastCells = region.getByRole("table").locator("tbody tr").last().getByRole("cell");
+  await expect(lastCells.nth(-2)).toHaveText("令使");
+  await expect(lastCells.last()).toHaveText("下国目");
   const scroll = await region.evaluate((element) => {
     element.scrollLeft = element.scrollWidth;
     return { table: element.scrollLeft, page: document.documentElement.scrollWidth - window.innerWidth };
   });
   expect(scroll.table).toBeGreaterThan(0);
   expect(scroll.page).toBeLessThanOrEqual(0);
+
+  const tax = await search("jp-kana-001-p052-c15-q15");
+  await expect(tax.getByRole("table").getByRole("cell", { name: /田1段につき/ }))
+    .toHaveAttribute("colspan", "3");
+
+  const city = await search("jp-kana-001-p055-c16-q04-s04");
+  await expect(city.getByRole("img", { name: /^平城京の配置/ })).toBeVisible();
+  const numbered = city.getByRole("list", { name: "図の空欄" });
+  await expect(numbered.getByRole("listitem")).toHaveCount(8);
+  const palace = numbered.getByRole("listitem", { name: "図の空欄 1" }).locator(".blank");
+  const gate = numbered.getByRole("listitem", { name: "図の空欄 8" }).locator(".blank");
+  await expect(palace).toHaveAttribute("aria-expanded", "false");
+  await palace.click();
+  await expect(palace).toHaveAttribute("aria-expanded", "true");
+  await expect(palace).toContainText("宮城");
+  await expect(gate).toHaveAttribute("aria-expanded", "false");
+  await gate.click();
+  await expect(gate).toContainText("羅城");
 });

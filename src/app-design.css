@@ -567,6 +567,64 @@ html[data-theme] .source-table table {
   justify-content: center;
   gap: 3px;
 }
+
+.city-plan { margin: .8rem auto .2rem; max-width: 29rem; }
+.city-plan-map {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  isolation: isolate;
+  font-size: .78rem;
+  margin: 0 0 .7rem;
+}
+.city-plan-grid {
+  position: absolute;
+  border: 1.5px solid currentColor;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+}
+.city-plan-center { inset: 12% 24% 14% 11%; background-size: 10% 11.11%; }
+.city-plan-northwest { inset: 7% 63% 88% 11%; border-bottom: 0; background-size: 25% 100%; }
+.city-plan-east { inset: 17% 5% 54% 76%; border-left: 0; background-size: 33.33% 20%; }
+.city-plan-palace {
+  position: absolute;
+  inset: 12% 47% 71% 37%;
+  border: 1px solid currentColor;
+  background: var(--soft);
+}
+.city-plan-axis {
+  position: absolute;
+  inset: 29% 55% 14% 43%;
+  border-inline: 1px solid currentColor;
+}
+.city-plan-north-edge, .city-plan-north { position: absolute; }
+.city-plan-north-edge { left: 1%; top: 2%; }
+.city-plan-north { right: 5%; top: 2%; }
+.city-plan-marker, .city-plan-index {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--paper);
+  font-size: .75rem;
+  font-weight: 700;
+}
+.city-plan-marker { position: absolute; transform: translate(-50%, -50%); }
+.city-plan-answers {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .15rem .5rem;
+  list-style: none;
+}
+.city-plan-answers li { display: flex; align-items: baseline; gap: .35rem; min-width: 0; }
+.city-plan-answers li > span:last-child { min-width: 0; }
+.city-plan-hint { display: block; font-size: inherit; }
+.city-plan figcaption { margin-top: .65rem; color: var(--muted); }
 .exam-source {
   margin-inline-start: 0.4em;
   font: 0.68em/1.5 "Noto Sans JP", sans-serif;

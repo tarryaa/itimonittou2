@@ -116,7 +116,7 @@ for extra in source.get('page_extras', []):
         if seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
             add(seg['id'], seg.get('text', ''), 0, extra.get('heading', '補足'))
 # Match TableContent's derived segment IDs for masked textual cells.
-metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','diagram','temple_plans','column_groups','col_span','row_span'}
+metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','diagram','temple_plans','city_plan','column_groups','col_span','row_span'}
 for table in source.get('tables', []):
     page = pages.get(table['page_id'], 0)
     def walk(value, path, mask=False):
@@ -170,6 +170,14 @@ overrides_by_id = {
     'jp-kana-001-p034-c09-q06-n02-r01': '{高麗|こま}',
     # These boxes contain only the part before the following kanji.
     'jp-kana-001-p046-c13-q06-b02': '{八|はっ}',  # 八省
+    'jp-kana-001-p054-c16-q04-s01-b01': '{左|さ}',  # 左京
+    'jp-kana-001-p054-c16-q04-s01-b02': '{右|う}',  # 右京
+    'jp-kana-001-p055-c16-q04-s04-b02': '{外|げ}',  # 外京
+    'jp-kana-001-p055-c16-q04-s04-b03': '{右|う}',  # 右京
+    'jp-kana-001-p055-c16-q04-s04-b04': '{左|さ}',  # 左京
+    'jp-kana-001-p056-c16-q14-s01-n01-r03': '{種子|たね}',  # 種子島
+    'jp-kana-001-p058-c17-q05-s01-t03-photo-r02': '{北|ほっ}',  # 北家
+    'jp-kana-001-p061-c18-q04-s02-r01': '{仁王|にんのう}',  # 仁王経
     'jp-kana-001-p062-c18-q07-s01-n01-r02': '{律|りっ}',  # 律宗
     'jp-kana-001-p069-c20-q19-b02': '{北|ほっ}',  # 北家
     'jp-kana-001-p077-c23-q02-b01': '{北|ほっ}',  # 北家

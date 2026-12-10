@@ -2,6 +2,7 @@ import type {
   Answer,
   Dataset,
   Page,
+  PageExtra,
   Question,
   Segment,
   StudyQuestion,
@@ -56,6 +57,20 @@ function validTemplePlans(value: unknown): boolean {
         id(item.text) && validTrack(item.row, 1, 7) && validTrack(item.column, 1, 5),
       ),
     );
+}
+function validCityPlan(value: unknown): boolean {
+  if (!record(value) || !Array.isArray(value.markers) || value.markers.length !== 8 ||
+    (value.note !== undefined && typeof value.note !== "string")) return false;
+  return value.markers.every((marker, index) =>
+    record(marker) && marker.label === String(index + 1) && id(marker.blank_id) &&
+    id(marker.answer_id) && validTrack(marker.x, 0, 100) && validTrack(marker.y, 0, 100) &&
+    (marker.suffix === undefined || typeof marker.suffix === "string") &&
+    (marker.hint === undefined || typeof marker.hint === "string"),
+  ) && new Set(value.markers.map((marker) => marker.blank_id)).size === 8;
+}
+export function isLearningHint(extra: PageExtra): boolean {
+  return extra.type === "learning_hint" ||
+    /^[【［\[]?学習のヒント/.test((extra.heading ?? extra.title ?? "").trim());
 }
 const segmentsOf = (q: Question): Segment[] => [
   ...q.segments,
@@ -163,6 +178,7 @@ export function parseDataset(input: unknown): Dataset {
           typeof t.illustration.alt !== "string")) ||
       (t.diagram !== undefined && !validDiagram(t.diagram)) ||
       (t.temple_plans !== undefined && !validTemplePlans(t.temple_plans)) ||
+      (t.city_plan !== undefined && !validCityPlan(t.city_plan)) ||
       (t.rows !== undefined &&
         (!Array.isArray(t.rows) || !t.rows.every(Array.isArray))) ||
       (t.cells !== undefined && !Array.isArray(t.cells) && !record(t.cells)) ||
@@ -260,6 +276,11 @@ export function validateDataset(d: Dataset): ValidationResult {
       if (answer?.blank_id !== plan.blank_id || answer.question_id !== t.related_question_id)
         errors.push(`伽藍配置図の空欄参照が不正です: ${t.id} → ${plan.label}`);
     }
+    for (const marker of t.city_plan?.markers ?? []) {
+      const answer = answers.get(marker.answer_id);
+      if (answer?.blank_id !== marker.blank_id || answer.question_id !== t.related_question_id)
+        errors.push(`平城京図の空欄参照が不正です: ${t.id} → ${marker.label}`);
+    }
   }
   for (const e of d.page_extras ?? [])
     if (!pages.has(e.page_id))
@@ -270,7 +291,7 @@ export function validateDataset(d: Dataset): ValidationResult {
     if (!numbers.has(n)) missing.push(n);
   if (missing.length) warnings.push(`未収録ページ: ${missing.join("・")}`);
   const empty = d.pages
-    .filter((p) => !d.questions.some((q) => q.page_id === p.id))
+    .filter((p) => p.content_type !== "learning_hint" && !d.questions.some((q) => q.page_id === p.id))
     .map((p) => p.page_number);
   if (empty.length)
     warnings.push(
@@ -412,7 +433,7 @@ export function normalizeDataset(d: Dataset): StudyQuestion[] {
       ),
       tables: (d.tables ?? []).filter((t) => tableOwners.get(t.id) === q.id),
       extras: lastOnPage
-        ? (d.page_extras ?? []).filter((e) => e.page_id === q.page_id)
+        ? (d.page_extras ?? []).filter((e) => e.page_id === q.page_id && !isLearningHint(e))
         : [],
     };
   });
