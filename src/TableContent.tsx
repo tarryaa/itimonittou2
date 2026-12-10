@@ -159,6 +159,7 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
     );
   };
   const wideTable = (table.column_groups?.length ?? 0) >= 6;
+  const heian = table.city_plan?.layout === "heian";
   const contentKeys = Object.keys(table).filter(
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),
   );
@@ -254,13 +255,21 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
       )}
       {table.city_plan && (
         <figure className="city-plan">
-          <div className="city-plan-map" role="img" aria-label="平城京の配置。北に1、北東の張り出しに2。西側に3と5、東側に4と6。中央の南北軸に7、その南端に8。">
+          <div className={`city-plan-map${heian ? " is-heian" : ""}`} role="img" aria-label={heian
+            ? "平安京の配置。北に1、西側に2と4、東側に3と5。中央の南北軸に6、その南端に7。北東に現在の京都御所。"
+            : "平城京の配置。北に1、北東の張り出しに2。西側に3と5、東側に4と6。中央の南北軸に7、その南端に8。"}>
             <span className="city-plan-grid city-plan-center" />
-            <span className="city-plan-grid city-plan-northwest" />
-            <span className="city-plan-grid city-plan-east" />
+            {heian ? (
+              <span className="city-plan-kyoto-palace"><span>現在の京都御所</span></span>
+            ) : (
+              <>
+                <span className="city-plan-grid city-plan-northwest" />
+                <span className="city-plan-grid city-plan-east" />
+                <span className="city-plan-north-edge">北辺</span>
+              </>
+            )}
             <span className="city-plan-palace" />
             <span className="city-plan-axis" />
-            <span className="city-plan-north-edge">北辺</span>
             <span className="city-plan-north">↑ 北</span>
             {table.city_plan.markers.map((marker) => (
               <span className="city-plan-marker" key={marker.label}

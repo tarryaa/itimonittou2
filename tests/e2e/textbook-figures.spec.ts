@@ -48,4 +48,18 @@ test("reviewed maps preserve their labels and wide tables scroll independently o
   await expect(gate).toHaveAttribute("aria-expanded", "false");
   await gate.click();
   await expect(gate).toContainText("羅城");
+
+  const heian = await search("jp-kana-001-p067-c20-q04-s03");
+  const mapOfHeian = heian.getByRole("img", { name: /^平安京の配置/ });
+  await expect(mapOfHeian).toBeVisible();
+  await expect(mapOfHeian).toContainText("現在の京都御所");
+  await expect(mapOfHeian).not.toContainText("北辺");
+  const heianBlanks = heian.getByRole("list", { name: "図の空欄" });
+  await expect(heianBlanks.getByRole("listitem")).toHaveCount(7);
+  const right = heianBlanks.getByRole("listitem", { name: "図の空欄 2" }).locator(".blank");
+  await right.click();
+  await expect(right).toHaveAttribute("aria-expanded", "true");
+  await expect(right.locator("rt")).toHaveText("う");
+  await expect(heianBlanks.getByRole("listitem", { name: "図の空欄 3" }).locator(".blank"))
+    .toHaveAttribute("aria-expanded", "false");
 });

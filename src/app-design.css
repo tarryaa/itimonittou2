@@ -596,6 +596,22 @@ html[data-theme] .source-table table {
   inset: 29% 55% 14% 43%;
   border-inline: 1px solid currentColor;
 }
+.city-plan-map.is-heian .city-plan-center { inset: 12% 21% 14% 13%; background-size: 8.33% 10%; }
+.city-plan-map.is-heian .city-plan-palace { inset: 12% 46% 67% 38%; }
+.city-plan-map.is-heian .city-plan-axis { inset: 33% 53% 14% 45%; }
+.city-plan-kyoto-palace {
+  position: absolute;
+  inset: 9% 23% 79% 69%;
+  border: 1px dashed currentColor;
+}
+.city-plan-kyoto-palace > span {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: .68rem;
+}
 .city-plan-north-edge, .city-plan-north { position: absolute; }
 .city-plan-north-edge { left: 1%; top: 2%; }
 .city-plan-north { right: 5%; top: 2%; }

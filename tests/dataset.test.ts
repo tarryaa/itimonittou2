@@ -122,7 +122,18 @@ describe("diagram ownership and import robustness", () => {
     expect(parseDataset(reviewed)).toBe(reviewed);
     const branch = "jp-kana-001-p020-c03-q13-s01";
     expect(reviewed.questions.map((q) => q.id)).toEqual([...raw.questions.map((q) => q.id), branch]);
-    expect(reviewed.answers.map((a) => a.id)).toEqual([...raw.answers.map((a) => a.id), `${branch}-a01`]);
+    const retired = new Set([
+      "jp-kana-001-p068-c20-q13-s01-a02",
+      "jp-kana-001-p071-c21-q04-a01",
+      "jp-kana-001-p072-c21-q10-a02",
+    ]);
+    expect(reviewed.answers.map((a) => a.id)).toEqual([
+      ...raw.answers.map((a) => a.id).filter((id) => !retired.has(id)),
+      `${branch}-a01`,
+      "jp-kana-001-p064-c19-q03-s06-a03",
+      "jp-kana-001-p073-c21-q18-s02-a01",
+      "jp-kana-001-p073-c21-q18-s02-a02",
+    ]);
     expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
     const suffix = "p014-c01-q12";
     const questionId = `jp-kana-001-${suffix}`;
@@ -245,6 +256,30 @@ describe("diagram ownership and import robustness", () => {
       expect(owner.pageNumber).toBe(number);
       expect(owner.source.kind).toBe("subquestion");
     }
+  });
+  it("restores the printed blanks and preserves existing answer identities on pages 62–73", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 62 && q.pageNumber <= 73)).toHaveLength(126);
+    const histories = find("p064-c19-q03-s06");
+    expect(histories.answers.map((a) => a.text)).toEqual(["続日本紀", "日本三代実録", "六国史"]);
+    expect(histories.answers.map((a) => a.id.slice(-3))).toEqual(["a01", "a03", "a02"]);
+    expect(find("p069-c20-q22-s01").answers.map((a) => a.text)).toEqual(["藤原冬嗣", "嵯峨天皇"]);
+    expect(find("p070-c20-q28").answers.map((a) => a.text)).toEqual(["公営田"]);
+    expect(find("p070-c20-q28-s02").source.segments.map((s) => s.text ?? "［空欄］").join(""))
+      .toBe("皇室財政収入のため開墾された土地を［空欄］と呼び、皇族には天皇から賜田が与えられた。");
+    expect(find("p071-c21-q04").answers.map((a) => a.id.slice(-3))).toEqual(["a02"]);
+    expect(find("p073-c21-q18-s02").answers.map((a) => a.text)).toEqual(["最澄", "風信帖"]);
+    const plan = find("p067-c20-q04-s03").tables[0].city_plan!;
+    expect(plan.layout).toBe("heian");
+    expect(plan.markers).toHaveLength(7);
+    expect(find("p065-c19-q10").extras).toEqual([]);
+
+    const conflicting = structuredClone(raw);
+    conflicting.answers.find((a) => a.id.endsWith("p071-c21-q04-a01"))!.text = "別の版の解答";
+    const kept = parseDataset(applyMaterialCorrections(conflicting));
+    expect(kept.answers.find((a) => a.id.endsWith("p071-c21-q04-a01"))?.text).toBe("別の版の解答");
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

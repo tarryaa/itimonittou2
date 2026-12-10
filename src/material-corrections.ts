@@ -43,23 +43,28 @@ export function applyMaterialCorrections(dataset: Dataset): Dataset {
   const sourcePages = new Set(dataset.pages.map((p) => p.id));
   const eligible = new Set<string>();
   const reviewedQuestions: RecordChange<Dataset["questions"][number]>[] = changes.questions;
+  const reviewedAnswers: (RecordChange<Answer> | RecordRemoval<Answer>)[] = changes.answers;
   for (const { before, after } of reviewedQuestions) {
     const existing = sourceQuestions.get(after.id) ?? null;
     if (before === null && (!sourcePages.has(after.page_id) ||
       (after.parent_id && !sourceQuestions.has(after.parent_id)))) continue;
     if (equal(existing, before) || equal(existing, after)) eligible.add(after.id);
   }
-  for (const { before, after } of changes.answers) {
-    const existing = sourceAnswers.get(after.id) ?? null;
+  for (const change of reviewedAnswers) {
+    const { before, after } = change;
+    const identity = change.after === null ? change.before : change.after;
+    const existing = sourceAnswers.get(identity.id) ?? null;
     if (!equal(existing, before) && !equal(existing, after)) {
-      eligible.delete(after.question_id);
+      eligible.delete(identity.question_id);
     }
   }
   const questions = revise(dataset.questions,
     reviewedQuestions.filter(({ after }) => eligible.has(after.id)),
   );
   const answers = revise<Answer>(dataset.answers,
-    changes.answers.filter(({ after }) => eligible.has(after.question_id)),
+    reviewedAnswers.filter((change) =>
+      eligible.has((change.after === null ? change.before : change.after).question_id),
+    ),
   );
   const addedByPage = new Map<string, string[]>();
   for (const { before, after } of reviewedQuestions) {

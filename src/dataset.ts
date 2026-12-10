@@ -59,14 +59,15 @@ function validTemplePlans(value: unknown): boolean {
     );
 }
 function validCityPlan(value: unknown): boolean {
-  if (!record(value) || !Array.isArray(value.markers) || value.markers.length !== 8 ||
+  if (!record(value) || (value.layout !== undefined && value.layout !== "heian") ||
+    !Array.isArray(value.markers) || value.markers.length !== (value.layout === "heian" ? 7 : 8) ||
     (value.note !== undefined && typeof value.note !== "string")) return false;
   return value.markers.every((marker, index) =>
     record(marker) && marker.label === String(index + 1) && id(marker.blank_id) &&
     id(marker.answer_id) && validTrack(marker.x, 0, 100) && validTrack(marker.y, 0, 100) &&
     (marker.suffix === undefined || typeof marker.suffix === "string") &&
     (marker.hint === undefined || typeof marker.hint === "string"),
-  ) && new Set(value.markers.map((marker) => marker.blank_id)).size === 8;
+  ) && new Set(value.markers.map((marker) => marker.blank_id)).size === value.markers.length;
 }
 export function isLearningHint(extra: PageExtra): boolean {
   return extra.type === "learning_hint" ||
@@ -279,7 +280,7 @@ export function validateDataset(d: Dataset): ValidationResult {
     for (const marker of t.city_plan?.markers ?? []) {
       const answer = answers.get(marker.answer_id);
       if (answer?.blank_id !== marker.blank_id || answer.question_id !== t.related_question_id)
-        errors.push(`平城京図の空欄参照が不正です: ${t.id} → ${marker.label}`);
+        errors.push(`${t.city_plan?.layout === "heian" ? "平安京図" : "平城京図"}の空欄参照が不正です: ${t.id} → ${marker.label}`);
     }
   }
   for (const e of d.page_extras ?? [])

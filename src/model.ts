@@ -110,7 +110,7 @@ export interface SourceTable {
   illustration?: { asset: string; alt: string };
   diagram?: SourceDiagram;
   temple_plans?: TemplePlan[];
-  city_plan?: { markers: CityPlanMarker[]; note?: string };
+  city_plan?: { layout?: "heian"; markers: CityPlanMarker[]; note?: string };
   [key: string]: unknown;
 }
 export interface PageExtra {
