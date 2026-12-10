@@ -35,6 +35,23 @@ function validDiagram(value: unknown): boolean {
       ),
     );
 }
+const validTrack = (n: unknown, min: number, max: number): n is number =>
+  finite(n) && Number.isInteger(n) && n >= min && n <= max;
+function validTemplePlans(value: unknown): boolean {
+  return Array.isArray(value) && value.length > 0 && value.length <= 12 &&
+    value.every((plan) =>
+      record(plan) && id(plan.label) && id(plan.blank_id) && id(plan.answer_id) &&
+      record(plan.ground) && validTrack(plan.ground.top, 1, 6) &&
+      validTrack(plan.ground.bottom, plan.ground.top + 1, 7) &&
+      (plan.ground.divider === undefined ||
+        validTrack(plan.ground.divider, plan.ground.top + 1, plan.ground.bottom - 1)) &&
+      Array.isArray(plan.buildings) && plan.buildings.length > 0 &&
+      plan.buildings.every((item: unknown) =>
+        record(item) && ["lecture", "main", "tower", "gate"].includes(String(item.kind)) &&
+        id(item.text) && validTrack(item.row, 1, 7) && validTrack(item.column, 1, 5),
+      ),
+    );
+}
 const segmentsOf = (q: Question): Segment[] => [
   ...q.segments,
   ...q.notes.flatMap((n) => n.segments),
@@ -140,6 +157,7 @@ export function parseDataset(input: unknown): Dataset {
           !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t.illustration.asset) ||
           typeof t.illustration.alt !== "string")) ||
       (t.diagram !== undefined && !validDiagram(t.diagram)) ||
+      (t.temple_plans !== undefined && !validTemplePlans(t.temple_plans)) ||
       (t.rows !== undefined &&
         (!Array.isArray(t.rows) || !t.rows.every(Array.isArray))) ||
       (t.cells !== undefined && !Array.isArray(t.cells) && !record(t.cells)) ||
@@ -232,6 +250,11 @@ export function validateDataset(d: Dataset): ValidationResult {
     if (!pages.has(t.page_id)) errors.push(`図表のページがありません: ${t.id}`);
     if (t.related_question_id && !questions.has(t.related_question_id))
       errors.push(`図表の関連問題がありません: ${t.id}`);
+    for (const plan of t.temple_plans ?? []) {
+      const answer = answers.get(plan.answer_id);
+      if (answer?.blank_id !== plan.blank_id || answer.question_id !== t.related_question_id)
+        errors.push(`伽藍配置図の空欄参照が不正です: ${t.id} → ${plan.label}`);
+    }
   }
   for (const e of d.page_extras ?? [])
     if (!pages.has(e.page_id))

@@ -458,6 +458,78 @@ html[data-theme] .source-table table {
 .source-diagram figcaption {
   margin-top: 8px;
 }
+.temple-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 8px;
+  max-width: 540px;
+}
+@media (min-width: 520px) {
+  .temple-plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.temple-plan {
+  margin: 0;
+  padding-block: 6px;
+  min-width: 0;
+}
+.temple-plan-grid {
+  display: grid;
+  grid-template: repeat(7, 23px) / repeat(5, minmax(0, 1fr));
+  max-width: 180px;
+  margin-inline: auto;
+  color: var(--ink);
+}
+.temple-plan-ground {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  margin: 6px 8%;
+  border: 3px double var(--muted-ink);
+}
+.temple-plan-divider {
+  grid-column: 1 / -1;
+  align-self: center;
+  margin-inline: 8%;
+  border-top: 3px double var(--muted-ink);
+}
+.temple-plan-building {
+  z-index: 1;
+  justify-self: center;
+  align-self: start;
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 1px 2px;
+  background: var(--paper);
+  font-size: 10px;
+}
+.temple-plan-building > span {
+  display: block;
+  width: 13px;
+  height: 8px;
+  margin-bottom: 2px;
+  border: 1px solid currentColor;
+}
+.temple-plan-building.lecture > span {
+  width: 21px;
+  background: radial-gradient(currentColor 0.65px, transparent 0.9px) 0 0 / 3px 3px;
+}
+.temple-plan-building.main > span {
+  width: 16px;
+  background: repeating-linear-gradient(135deg, transparent 0 1px, currentColor 1px 2px, transparent 2px 4px);
+}
+.temple-plan-building.tower > span {
+  width: 8px;
+  background: currentColor;
+}
+.temple-plan figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
 .exam-source {
   margin-inline-start: 0.4em;
   font: 0.68em/1.5 "Noto Sans JP", sans-serif;

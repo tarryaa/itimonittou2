@@ -151,6 +151,16 @@ const QuestionCard = memo(function QuestionCard({
   const q = edit?.question ?? item.source;
   const answers = edit?.answers ?? item.answers;
   const branch = q.kind === "subquestion";
+  const planBlanks = new Map(item.tables.flatMap((table) =>
+    (table.temple_plans ?? []).flatMap(({ blank_id, answer_id }) => {
+      const segment = q.segments.find((s) =>
+        s.id === blank_id && s.type === "blank" && s.answer_id === answer_id,
+      );
+      return segment && answers.some((a) => a.id === answer_id && a.blank_id === blank_id)
+        ? [[blank_id, segment] as const]
+        : [];
+    }),
+  ));
   useEffect(() => {
     if (!all) setRevealed((old) => (old.size ? new Set() : old));
   }, [all, edit]);
@@ -208,7 +218,7 @@ const QuestionCard = memo(function QuestionCard({
       </div>
       <div className="question-text">
         <Segments
-          segments={q.segments}
+          segments={planBlanks.size ? q.segments.filter((s) => !planBlanks.has(s.id)) : q.segments}
           answers={answers}
           allVisible={all}
           revealed={revealed}
@@ -241,7 +251,24 @@ const QuestionCard = memo(function QuestionCard({
         </div>
       ))}
       {item.tables.map((t) => (
-        <TableContent key={t.id} table={t} all={all} answers={answers} />
+        <TableContent
+          key={t.id}
+          table={t}
+          all={all}
+          answers={answers}
+          renderPlanBlank={(blankId) => {
+            const segment = planBlanks.get(blankId);
+            return segment && (
+              <Segments
+                segments={[segment]}
+                answers={answers}
+                allVisible={all}
+                revealed={revealed}
+                onToggle={toggle}
+              />
+            );
+          }}
+        />
       ))}
       {item.extras.map((e) => (
         <ExtraContent key={e.id} extra={e} all={all} />

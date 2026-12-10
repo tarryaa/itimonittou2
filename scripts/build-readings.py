@@ -19,9 +19,13 @@ for collection, replacements in corrections['changes'].items():
     by_id = {row['id']: row for row in source[collection]}
     for change in replacements:
         after = change['after']
-        if by_id.get(after['id']) != change['before']:
-            raise ValueError(f"Material correction does not match its source: {after['id']}")
-        by_id[after['id']] = after
+        row_id = (after or change['before'])['id']
+        if by_id.get(row_id) != change['before']:
+            raise ValueError(f"Material correction does not match its source: {row_id}")
+        if after is None:
+            del by_id[row_id]
+        else:
+            by_id[row_id] = after
     source[collection] = list(by_id.values())
 analyzer = dictionary.Dictionary().tokenizer()
 
@@ -112,7 +116,7 @@ for extra in source.get('page_extras', []):
         if seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
             add(seg['id'], seg.get('text', ''), 0, extra.get('heading', '補足'))
 # Match TableContent's derived segment IDs for masked textual cells.
-metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','diagram','column_groups','col_span'}
+metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','diagram','temple_plans','column_groups','col_span'}
 for table in source.get('tables', []):
     page = pages.get(table['page_id'], 0)
     def walk(value, path, mask=False):
@@ -160,6 +164,9 @@ overrides_by_id = {
     'jp-kana-001-p023-c04-q13-n01-r01': '{明|めい}',  # 明帝
     'jp-kana-001-p025-c05-q09-n01-t02-photo-r02': '{七|しち}',  # 七国諸軍事
     'jp-kana-001-p028-c07-q03-s02-b02': '{秦|はた}',
+    'jp-kana-001-p029-c07-q04-n01-r03': '{暦|れき}',  # 暦博士
+    'jp-kana-001-p029-c07-q05-s02-n01-r01': '{壬申|みずのえさる}',  # 干支
+    'jp-kana-001-p035-c09-q09-s01-t02-photo-r02': '{仁|じん}',  # 冠位十二階
     'jp-kana-001-p034-c09-q06-n02-r01': '{高麗|こま}',
     # These boxes contain only the part before the following kanji.
     'jp-kana-001-p046-c13-q06-b02': '{八|はっ}',  # 八省
@@ -168,7 +175,11 @@ overrides_by_id = {
     'jp-kana-001-p077-c23-q02-b01': '{北|ほっ}',  # 北家
     'jp-kana-001-p126-c39-q03-s02-b02': '{北|ほく}',  # 北朝
     # The early service group, a prince's name, and the ministry.
-    'jp-kana-001-p032-c08-q06-s01-n01-r03': '{刑部|おしさかべ}',
+    'jp-kana-001-p032-c08-q06-s01-n01-r01': '{長谷|はつせ}',  # 長谷部
+    'jp-kana-001-p032-c08-q06-s01-n01-r02': '{春日|かすか}',  # 春日部
+    'jp-kana-001-p032-c08-q06-s01-n01-r03': '{刑|おしさか}',  # 刑部
+    'jp-kana-001-p032-c08-q06-s01-n01-r04': '{穴穂|あなほ}',  # 穴穂部
+    'jp-kana-001-p032-c08-q07-s03-n01-r04': '{忌|いん}',  # 忌部
     'jp-kana-001-p046-c13-q03-b01': '{刑部|おさかべ}',
     'jp-kana-001-p047-c13-q09-s05-b01': '{刑部|ぎょうぶ}',
     # The court official in the 応天門の変 and the Buddhist monk.

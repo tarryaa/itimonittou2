@@ -2,7 +2,12 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Answer, Segment, SourceTable } from "./model";
 import { Segments } from "./Segments";
 
-type Props = { table: SourceTable; all: boolean; answers: Answer[] };
+type Props = {
+  table: SourceTable;
+  all: boolean;
+  answers: Answer[];
+  renderPlanBlank?: (blankId: string, answerId: string) => ReactNode;
+};
 const metadata = new Set([
   "id",
   "page_id",
@@ -19,6 +24,7 @@ const metadata = new Set([
   "figure_id",
   "illustration",
   "diagram",
+  "temple_plans",
   "column_groups",
   "col_span",
 ]);
@@ -38,7 +44,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** Render all supplied textual content; hide explicit answers without inventing answer links. */
-export default function TableContent({ table, all, answers }: Props) {
+export default function TableContent({ table, all, answers, renderPlanBlank }: Props) {
   const root = useRef<HTMLDetailsElement>(null);
   const [revealed, setRevealed] = useState(new Set<string>());
   useEffect(() => {
@@ -154,7 +160,7 @@ export default function TableContent({ table, all, answers }: Props) {
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),
   );
   const hasContent =
-    !!table.illustration || !!table.diagram || !!table.rows?.length ||
+    !!table.illustration || !!table.diagram || !!table.temple_plans || !!table.rows?.length ||
     !!table.columns?.length || contentKeys.length > 0;
   return (
     <details className="source-table" ref={root} open={!table.illustration}>
@@ -200,6 +206,36 @@ export default function TableContent({ table, all, answers }: Props) {
           </div>
           {table.diagram.note && <figcaption>{table.diagram.note}</figcaption>}
         </figure>
+      )}
+      {table.temple_plans && (
+        <div className="temple-plans">
+          {table.temple_plans.map((plan) => {
+            const { top, bottom, divider } = plan.ground;
+            return (
+              <figure className="temple-plan" key={plan.label} aria-label={`配置図 ${plan.label}`}>
+                <div className="temple-plan-grid" role="group" aria-label="建物の配置">
+                  <span aria-hidden="true" className="temple-plan-ground" style={{ gridRow: `${top} / ${bottom + 1}` }} />
+                  {divider && <span aria-hidden="true" className="temple-plan-divider" style={{ gridRow: divider }} />}
+                  {plan.buildings.map(({ kind, text, row, column }) => (
+                    <span
+                      className={`temple-plan-building ${kind}`}
+                      key={`${row}-${column}`}
+                      style={{ gridRow: row, gridColumn: column }}
+                    >
+                      <span aria-hidden="true" />
+                      {text}
+                    </span>
+                  ))}
+                </div>
+                <figcaption>
+                  <span>({plan.label})</span>
+                  {renderPlanBlank?.(plan.blank_id, plan.answer_id)}
+                  <span>寺式</span>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
       )}
       {(table.rows || table.columns) && (
         <table>

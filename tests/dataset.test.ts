@@ -171,6 +171,32 @@ describe("diagram ownership and import robustness", () => {
     expect(applyMaterialCorrections(old).tables).toContain(imported);
   });
 
+  it("keeps all six temple plans tied to their original blanks and retains one printed p.33 hint", () => {
+    const reviewed = applyMaterialCorrections(raw);
+    const questions = normalizeDataset(parseDataset(reviewed));
+    const diagramQuestion = questions.find((q) => q.id.endsWith("p037-c10-q07-s02"))!;
+    const plans = diagramQuestion.tables[0].temple_plans!;
+    expect(plans.map((plan) => plan.label)).toEqual(["A", "B", "C", "D", "E", "F"]);
+    for (const [index, plan] of plans.entries()) {
+      expect(diagramQuestion.answers[index]).toMatchObject({ id: plan.answer_id, blank_id: plan.blank_id });
+    }
+    expect(diagramQuestion.answers.map((answer) => answer.fill_text)).toEqual([
+      "飛鳥", "四天王", "法隆", "薬師", "東大", "大安",
+    ]);
+    const easternTowers = plans[4].buildings.filter((feature) => feature.kind === "tower");
+    const southernTowers = plans[5].buildings.filter((feature) => feature.kind === "tower");
+    expect(easternTowers).toHaveLength(2);
+    expect(southernTowers).toHaveLength(2);
+    expect(easternTowers.every((tower) => tower.row < southernTowers[0].row)).toBe(true);
+    expect(reviewed.page_extras!.filter((e) => e.page_id.endsWith("p033")).map((e) => e.id))
+      .toEqual(["jp-kana-001-p033-extra01"]);
+
+    const bad = structuredClone(reviewed);
+    const [planA, planB] = bad.tables!.find((t) => t.id.endsWith("p037-fig01"))!.temple_plans!;
+    planA.answer_id = planB.answer_id;
+    expect(() => parseDataset(bad)).toThrow(/伽藍配置図の空欄参照/);
+  });
+
   it("attaches diagrams to the question identified by exact blank/answer IDs", () => {
     const normalized = normalizeDataset(raw);
     for (const number of [37, 55]) {

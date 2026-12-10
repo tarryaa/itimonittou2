@@ -74,6 +74,18 @@ export interface SourceDiagram {
   panels: { title: string; cells: DiagramCell[] }[];
   note?: string;
 }
+export interface TemplePlan {
+  label: string;
+  blank_id: string;
+  answer_id: string;
+  ground: { top: number; bottom: number; divider?: number };
+  buildings: {
+    kind: "lecture" | "main" | "tower" | "gate";
+    text: string;
+    row: number;
+    column: number;
+  }[];
+}
 export interface SourceTable {
   id: string;
   page_id: string;
@@ -85,6 +97,7 @@ export interface SourceTable {
   rows?: unknown[][];
   illustration?: { asset: string; alt: string };
   diagram?: SourceDiagram;
+  temple_plans?: TemplePlan[];
   [key: string]: unknown;
 }
 export interface PageExtra {

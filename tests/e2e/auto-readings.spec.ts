@@ -9,7 +9,7 @@ test("the p.34 study terms show kanji readings with their answers", async ({ pag
   const question = page.locator('[data-qid="jp-kana-001-p034-c09-q03"]');
   await expect(question).toBeVisible();
   const red = question.locator('[data-segment-id="jp-kana-001-p034-c09-q03-r02"]');
-  await expect(red.locator("rt")).toHaveText("つくしのくに");
+  await expect(red.locator("rt")).toHaveText("つくしのくにのみやつこ");
   await expect(red.locator("rt")).toHaveCSS("color", "rgba(0, 0, 0, 0)");
   await red.click();
   await expect(red).toHaveAttribute("aria-pressed", "true");

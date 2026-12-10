@@ -1,7 +1,8 @@
-import type { Dataset } from "./model";
+import type { Answer, Dataset, PageExtra, SourceTable } from "./model";
 import corrections from "./material-corrections.json" with { type: "json" };
 
 type RecordChange<T> = { before: T | null; after: T };
+type RecordRemoval<T> = { before: T; after: null };
 
 function equal(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -17,12 +18,17 @@ function equal(a: unknown, b: unknown): boolean {
     keys.every((key) => Object.hasOwn(right, key) && equal(left[key], right[key]));
 }
 
-function revise<T extends { id: string }>(records: T[], changes: RecordChange<T>[]) {
+function revise<T extends { id: string }>(
+  records: T[],
+  changes: (RecordChange<T> | RecordRemoval<T>)[],
+) {
   const byId = new Map(records.map((record) => [record.id, record]));
   let changed = false;
-  for (const { before, after } of changes) {
-    if (!equal(byId.get(after.id) ?? null, before)) continue;
-    byId.set(after.id, structuredClone(after));
+  for (const change of changes) {
+    const id = (change.after ?? change.before)?.id;
+    if (!id || !equal(byId.get(id) ?? null, change.before)) continue;
+    if (change.after) byId.set(id, structuredClone(change.after));
+    else byId.delete(id);
     changed = true;
   }
   return changed ? [...byId.values()] : records;
@@ -52,7 +58,7 @@ export function applyMaterialCorrections(dataset: Dataset): Dataset {
   const questions = revise(dataset.questions,
     reviewedQuestions.filter(({ after }) => eligible.has(after.id)),
   );
-  const answers = revise(dataset.answers,
+  const answers = revise<Answer>(dataset.answers,
     changes.answers.filter(({ after }) => eligible.has(after.question_id)),
   );
   const addedByPage = new Map<string, string[]>();
@@ -78,11 +84,23 @@ export function applyMaterialCorrections(dataset: Dataset): Dataset {
   ) ? originalTables.filter((table) =>
     !table.illustration || retired[table.id] !== table.illustration.asset
   ) : originalTables;
-  const tables = revise(sourceTables,
-    changes.tables.filter(({ after }) => eligible.has(after.related_question_id)),
+  const reviewedTables = changes.tables.map((change) => ({
+    ...change,
+    // JSON imports widen the checked diagram building kinds to string.
+    after: change.after as SourceTable,
+  }));
+  const tables = revise<SourceTable>(sourceTables,
+    reviewedTables.filter(({ after }) =>
+      after.related_question_id && eligible.has(after.related_question_id),
+    ),
   );
+  const originalExtras = dataset.page_extras ?? [];
+  const extraChanges: (RecordChange<PageExtra> | RecordRemoval<PageExtra>)[] = changes.page_extras;
+  const extras = revise(originalExtras, extraChanges.filter((change) =>
+    sourcePages.has((change.after === null ? change.before : change.after).page_id),
+  ));
   return questions === dataset.questions && answers === dataset.answers &&
-    pages === dataset.pages && tables === originalTables
+    pages === dataset.pages && tables === originalTables && extras === originalExtras
     ? dataset
-    : { ...dataset, pages, questions, answers, tables };
+    : { ...dataset, pages, questions, answers, tables, page_extras: extras };
 }
