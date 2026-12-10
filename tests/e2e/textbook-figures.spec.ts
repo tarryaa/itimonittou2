@@ -63,3 +63,25 @@ test("reviewed maps preserve their labels and wide tables scroll independently o
   await expect(heianBlanks.getByRole("listitem", { name: "図の空欄 3" }).locator(".blank"))
     .toHaveAttribute("aria-expanded", "false");
 });
+
+test("the Fujiwara summary follows its question and reveals historical readings", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /^絞り込み/ }).click();
+  const filters = page.getByRole("dialog");
+  const id = "jp-kana-001-p076-c22-q18-s02";
+  await filters.getByRole("searchbox").fill(id);
+  await filters.getByRole("button", { name: "この条件で表示" }).click();
+
+  const summary = page.locator(`[data-qid="${id}"]`).locator(".source-table");
+  await expect(summary.locator("summary")).toHaveText("藤原氏の他氏排斥事件（まとめ）");
+  const rows = summary.getByRole("row");
+  await expect(rows).toHaveCount(6);
+  const jowa = rows.nth(1).getByRole("cell").nth(1).locator(".red-segment");
+  await expect(jowa).toHaveAttribute("aria-pressed", "false");
+  await jowa.click();
+  await expect(jowa).toHaveAttribute("aria-pressed", "true");
+  await expect(jowa.locator("rt")).toHaveText("じょうわ");
+  await expect(rows.nth(3).getByRole("cell").last()).toHaveText("橘広相");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

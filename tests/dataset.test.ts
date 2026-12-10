@@ -121,11 +121,13 @@ describe("diagram ownership and import robustness", () => {
     const reviewed = applyMaterialCorrections(raw);
     expect(parseDataset(reviewed)).toBe(reviewed);
     const branch = "jp-kana-001-p020-c03-q13-s01";
-    expect(reviewed.questions.map((q) => q.id)).toEqual([...raw.questions.map((q) => q.id), branch]);
+    const ako = "jp-kana-001-p075-c22-q06-s01";
+    expect(reviewed.questions.map((q) => q.id)).toEqual([...raw.questions.map((q) => q.id), branch, ako]);
     const retired = new Set([
       "jp-kana-001-p068-c20-q13-s01-a02",
       "jp-kana-001-p071-c21-q04-a01",
       "jp-kana-001-p072-c21-q10-a02",
+      "jp-kana-001-p076-c22-q13-a02",
     ]);
     expect(reviewed.answers.map((a) => a.id)).toEqual([
       ...raw.answers.map((a) => a.id).filter((id) => !retired.has(id)),
@@ -133,6 +135,8 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p064-c19-q03-s06-a03",
       "jp-kana-001-p073-c21-q18-s02-a01",
       "jp-kana-001-p073-c21-q18-s02-a02",
+      `${ako}-a01`,
+      "jp-kana-001-p076-c22-q13-a03",
     ]);
     expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
     const suffix = "p014-c01-q12";
@@ -280,6 +284,28 @@ describe("diagram ownership and import robustness", () => {
     conflicting.answers.find((a) => a.id.endsWith("p071-c21-q04-a01"))!.text = "別の版の解答";
     const kept = parseDataset(applyMaterialCorrections(conflicting));
     expect(kept.answers.find((a) => a.id.endsWith("p071-c21-q04-a01"))?.text).toBe("別の版の解答");
+  });
+  it("restores the missing branch, petition blanks and summary on pages 74–85", () => {
+    const questions = normalizeDataset(parseDataset(applyMaterialCorrections(raw)));
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 74 && q.pageNumber <= 85)).toHaveLength(130);
+    const branch = find("p075-c22-q06-s01");
+    expect(branch.source.parent_id).toBe(find("p074-c22-q06").id);
+    expect(branch.answers.map((a) => a.text)).toEqual(["阿衡の紛議（阿衡事件）"]);
+    expect(branch.source.segments.find((s) => s.type === "blank")?.stars).toBe(2);
+
+    const petition = find("p076-c22-q13");
+    expect(petition.answers.map((a) => [a.blank_id.slice(-3), a.fill_text])).toEqual([
+      ["b03", "三善清行"], ["b01", "醍醐"],
+    ]);
+    expect(petition.source.segments).toContainEqual(expect.objectContaining({
+      type: "red_text", text: "意見封事十二箇条",
+    }));
+
+    const table = find("p076-c22-q18-s02").tables[0];
+    expect(table.title).toBe("藤原氏の他氏排斥事件（まとめ）");
+    expect(table.rows).toHaveLength(5);
+    expect(table.rows?.[2]?.[3]).toBe("橘広相");
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

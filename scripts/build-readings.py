@@ -184,6 +184,10 @@ overrides_by_id = {
     'jp-kana-001-p067-c20-q04-s03-b05': '{東|ひがしの}',  # 東市
     'jp-kana-001-p072-c21-q12-t01-photo-r02': '{東|とう}',  # 東寺
     'jp-kana-001-p069-c20-q19-b02': '{北|ほっ}',  # 北家
+    'jp-kana-001-p074-c22-q01-t01-photo-r02': '{北|ほっ}',  # 北家
+    'jp-kana-001-p074-c22-q01-photo-n01-photo-r02': '{北|ほっ}',  # 北家
+    'jp-kana-001-p077-c23-q01-s01-t01-photo-r02': '{北|ほっ}',  # 北家
+    'jp-kana-001-p078-c23-q12-n01-t01-photo-r12': '{清|しん}',  # 清朝
     'jp-kana-001-p077-c23-q02-b01': '{北|ほっ}',  # 北家
     'jp-kana-001-p126-c39-q03-s02-b02': '{北|ほく}',  # 北朝
     # The early service group, a prince's name, and the ministry.
