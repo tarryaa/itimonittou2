@@ -136,3 +136,28 @@ test("Kamakura charts preserve branches and reveal red terms on a phone", async 
   await expect(later).toHaveCount(4);
   await expect(later.nth(1)).toHaveCSS("border-top-style", "dashed");
 });
+
+test("the Buddhism table and imperial branches remain readable on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  async function search(suffix: string) {
+    await page.getByRole("button", { name: /^絞り込み/ }).click();
+    const filters = page.getByRole("dialog");
+    const id = `jp-kana-001-${suffix}`;
+    await filters.getByRole("searchbox").fill(id);
+    await filters.getByRole("button", { name: "この条件で表示" }).click();
+    return page.locator(`[data-qid="${id}"]`);
+  }
+  const question = await search("p115-c35-q08-s03");
+  const region = question.getByRole("region", { name: "鎌倉新仏教一覧" });
+  await expect(region.getByRole("cell", { name: "他力" })).toHaveAttribute("rowspan", "4");
+  await expect(region.getByRole("cell", { name: "自力" })).toHaveAttribute("rowspan", "2");
+  expect(await region.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0);
+
+  const figure = (await search("p122-c38-q01")).getByRole("figure", { name: "大覚寺統・持明院統の系図" });
+  const kameyama = figure.locator(".red-segment").first();
+  await kameyama.tap();
+  await expect(kameyama.locator("rt")).toHaveText("かめやま");
+  await expect(figure.getByText("栄仁親王", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

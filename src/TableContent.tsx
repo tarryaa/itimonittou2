@@ -169,7 +169,8 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
       )}
     </li>
   );
-  const wideTable = (table.column_groups?.length ?? 0) >= 6;
+  const wideTable = (table.column_groups?.reduce((count, group) => count + group.span, 0) ??
+    table.columns?.length ?? 0) >= 6;
   const heian = table.city_plan?.layout === "heian";
   const contentKeys = Object.keys(table).filter(
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),

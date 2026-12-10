@@ -122,7 +122,8 @@ describe("diagram ownership and import robustness", () => {
     expect(parseDataset(reviewed)).toBe(reviewed);
     const branch = "jp-kana-001-p020-c03-q13-s01";
     const ako = "jp-kana-001-p075-c22-q06-s01";
-    expect(reviewed.questions.map((q) => q.id)).toEqual([...raw.questions.map((q) => q.id), branch, ako]);
+    const calligraphy = "jp-kana-001-p119-c36-q21-s01";
+    expect(reviewed.questions.map((q) => q.id)).toEqual([...raw.questions.map((q) => q.id), branch, ako, calligraphy]);
     const retired = new Set([
       "jp-kana-001-p068-c20-q13-s01-a02",
       "jp-kana-001-p071-c21-q04-a01",
@@ -141,6 +142,8 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p073-c21-q18-s02-a02",
       `${ako}-a01`,
       "jp-kana-001-p076-c22-q13-a03",
+      `${calligraphy}-a01`,
+      `${calligraphy}-a02`,
     ]);
     expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
     const suffix = "p014-c01-q12";
@@ -345,6 +348,22 @@ describe("diagram ownership and import robustness", () => {
     const invalid = structuredClone(reviewed);
     invalid.tables!.find((table) => table.id.endsWith("p103-fig01"))!.tree!.root.text = "";
     expect(() => parseDataset(invalid)).toThrow(/図表/);
+  });
+  it("restores the calligraphy continuation, Buddhism table and imperial branches", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 112 && q.pageNumber <= 123)).toHaveLength(131);
+    const calligraphy = find("p119-c36-q21-s01");
+    expect(calligraphy.source.parent_id).toBe(find("p119-c36-q21").id);
+    expect(calligraphy.answers.map((a) => a.fill_text)).toEqual(["伏見", "鷹巣帖"]);
+    expect(calligraphy.source.segments.filter((s) => s.type === "blank").map((s) => s.stars)).toEqual([0, 0]);
+    expect(find("p117-c36-q09").answers[1].text).toBe("東大寺");
+    const table = find("p115-c35-q08-s03").tables[0];
+    expect(table.rows?.[0][3]).toMatchObject({ row_span: 4 });
+    expect(table.rows?.[4][3]).toMatchObject({ row_span: 2 });
+    const tree = find("p122-c38-q01").tables[0].tree!;
+    expect(tree.root.children?.map((node) => node.text)).toEqual(["90 亀山（大覚寺統）", "89 後深草（持明院統）"]);
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);
