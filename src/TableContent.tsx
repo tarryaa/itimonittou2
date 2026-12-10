@@ -17,6 +17,9 @@ const metadata = new Set([
   "blank_id",
   "answer_id",
   "figure_id",
+  "illustration",
+  "column_groups",
+  "col_span",
 ]);
 const labels: Record<string, string> = {
   cells: "図中の項目",
@@ -94,6 +97,14 @@ export default function TableContent({ table, all, answers }: Props) {
         </div>
       );
     if (!isRecord(v)) return String(v);
+    if (Array.isArray(v.parts))
+      return (
+        <>
+          {v.parts.map((part, i) => isRecord(part) && typeof part.text === "string"
+            ? <span key={i}>{part.red === true ? red(part.text, `${path}-part-${i}`) : part.text}</span>
+            : null)}
+        </>
+      );
     // Explicit IDs are the only permissible link between a table cell and an answer.
     const linked =
       typeof v.answer_id === "string" && typeof v.blank_id === "string"
@@ -142,16 +153,31 @@ export default function TableContent({ table, all, answers }: Props) {
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),
   );
   const hasContent =
-    !!table.rows?.length || !!table.columns?.length || contentKeys.length > 0;
+    !!table.illustration || !!table.rows?.length || !!table.columns?.length || contentKeys.length > 0;
   return (
-    <details className="source-table" ref={root} open>
+    <details className="source-table" ref={root} open={!table.illustration}>
       <summary>{table.heading || table.title || "図表の文字情報"}</summary>
+      {table.illustration && (
+        <img
+          className="source-illustration"
+          src={`${import.meta.env.BASE_URL}data/figures/${table.illustration.asset}.webp`}
+          alt={table.illustration.alt}
+          loading="lazy"
+        />
+      )}
       {table.title && table.heading && table.title !== table.heading && (
         <p>{table.title}</p>
       )}
       {(table.rows || table.columns) && (
         <table>
           <thead>
+            {table.column_groups && (
+              <tr>
+                {table.column_groups.map((group, i) => (
+                  <th key={i} scope="colgroup" colSpan={group.span}>{group.text}</th>
+                ))}
+              </tr>
+            )}
             <tr>
               {table.columns?.map((c, i) => (
                 <th key={i}>{value(c, `column-${i}`)}</th>
@@ -162,7 +188,10 @@ export default function TableContent({ table, all, answers }: Props) {
             {table.rows?.map((row, i) => (
               <tr key={i}>
                 {row.map((cell, j) => (
-                  <td key={j}>{value(cell, `row-${i}-${j}`)}</td>
+                  <td key={j} colSpan={
+                    isRecord(cell) && Number.isInteger(cell.col_span) && Number(cell.col_span) > 1
+                      ? Number(cell.col_span) : undefined
+                  }>{value(cell, `row-${i}-${j}`)}</td>
                 ))}
               </tr>
             ))}

@@ -34,6 +34,7 @@ import type {
   PageExtra,
 } from "./model";
 import { normalizeDataset, parseDataset, validateDataset } from "./dataset";
+import { applyMaterialCorrections } from "./material-corrections";
 import {
   emptyStudy,
   loadAppData,
@@ -213,8 +214,9 @@ const QuestionCard = memo(function QuestionCard({
           revealed={revealed}
           onToggle={toggle}
         />
+        {q.source_label && <small className="exam-source">（{q.source_label}）</small>}
       </div>
-      {q.notes?.map((note) => (
+      {q.notes?.filter((note) => note.kind !== "table_caption" || !item.tables.length).map((note) => (
         <div
           className="note"
           key={note.id}
@@ -234,6 +236,7 @@ const QuestionCard = memo(function QuestionCard({
               revealed={revealed}
               onToggle={toggle}
             />
+            {note.source_label && <small className="exam-source">（{note.source_label}）</small>}
           </span>
         </div>
       ))}
@@ -311,7 +314,11 @@ function newSession(state: UserState): UserState {
 }
 
 export default function App() {
-  const [data, setData] = useState<Dataset>();
+  const [sourceData, setSourceData] = useState<Dataset>();
+  const data = useMemo(
+    () => sourceData && applyMaterialCorrections(sourceData),
+    [sourceData],
+  );
   const [state, setState] = useState<UserState>();
   const stateRef = useRef<UserState | undefined>(undefined);
   const [error, setError] = useState("");
@@ -387,7 +394,7 @@ export default function App() {
         pending.current = s.position;
         stateRef.current = s;
         void saveState(s).catch((e) => setError(`保存できませんでした: ${e}`));
-        setData(result.dataset);
+        setSourceData(result.dataset);
         setState(s);
         initialized.current = true;
       })
@@ -607,7 +614,7 @@ export default function App() {
         setImportPreview({ kind, value, conflicts: [], added: 0 });
       } else {
         const incoming = parseDataset(content);
-        const result = mergeDataset(data!, incoming);
+        const result = mergeDataset(sourceData!, incoming);
         setImportPreview({
           kind,
           value: { dataset: result.dataset, state: state! },
@@ -639,7 +646,7 @@ export default function App() {
       pending.current = result.state.position;
       stateRef.current = result.state;
       await saveState(result.state);
-      setData(result.dataset);
+      setSourceData(result.dataset);
       setState(result.state);
       setImportPreview(undefined);
       setAll(false);
@@ -667,7 +674,7 @@ export default function App() {
       stateRef.current = next;
       await saveState(next);
       pending.current = next.position;
-      setData(result.dataset);
+      setSourceData(result.dataset);
       setState(next);
       setAll(false);
       setToast("復元前のデータに戻しました");
@@ -1426,7 +1433,7 @@ export default function App() {
           <button
             className="wide-button"
             onClick={() =>
-              download("教材原本.json", JSON.stringify(data, null, 2))
+              download("教材原本.json", JSON.stringify(sourceData, null, 2))
             }
           >
             現在の教材原本を保存
@@ -1453,7 +1460,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.3.2 · 教材{" "}
+            日本史の栞 v2.3.3 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>

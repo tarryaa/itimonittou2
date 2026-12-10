@@ -12,6 +12,17 @@ REVIEW = parser.parse_args().review_dir
 if REVIEW:
     REVIEW.mkdir(parents=True, exist_ok=True)
 source = json.loads((ROOT / 'public/data/original.json').read_text())
+corrections = json.loads((ROOT / 'src/material-corrections.json').read_text())
+if corrections['dataset_id'] != source['dataset_id']:
+    raise ValueError('Material corrections must target the shipped dataset')
+for collection, replacements in corrections['changes'].items():
+    by_id = {row['id']: row for row in source[collection]}
+    for change in replacements:
+        after = change['after']
+        if by_id.get(after['id']) != change['before']:
+            raise ValueError(f"Material correction does not match its source: {after['id']}")
+        by_id[after['id']] = after
+    source[collection] = list(by_id.values())
 analyzer = dictionary.Dictionary().tokenizer()
 
 def kanji(char):
@@ -101,7 +112,7 @@ for extra in source.get('page_extras', []):
         if seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
             add(seg['id'], seg.get('text', ''), 0, extra.get('heading', '補足'))
 # Match TableContent's derived segment IDs for masked textual cells.
-metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id'}
+metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','column_groups','col_span'}
 for table in source.get('tables', []):
     page = pages.get(table['page_id'], 0)
     def walk(value, path, mask=False):
@@ -110,6 +121,11 @@ for table in source.get('tables', []):
         elif isinstance(value, list):
             for i, item in enumerate(value): walk(item, f'{path}-{i}', mask)
         elif isinstance(value, dict):
+            if 'parts' in value:
+                for i, part in enumerate(value['parts']):
+                    if part.get('red'):
+                        add(f"{table['id']}-{path}-part-{i}", part['text'], page, table.get('heading', '図表'))
+                return
             linked = answers.get(value.get('answer_id'))
             if linked and linked['blank_id'] == value.get('blank_id'):
                 add(linked['blank_id'], linked.get('fill_text') or linked['text'], page, table.get('heading', '図表'))
@@ -134,6 +150,9 @@ for number, (text, items) in enumerate(sorted(groups.items(), key=lambda pair: m
 # Corrections use exact spelling and optional segment-specific context.
 overrides = json.loads((ROOT / 'scripts/readings-overrides.json').read_text())
 overrides_by_id = {
+    'jp-kana-001-p018-c03-q04-s02-n01-r02': '{土|ど}',  # 土器
+    'jp-kana-001-p019-c03-q07-r01': '{稲|いな}',  # 稲作
+    'jp-kana-001-p019-c03-q07-s01-r01': '{畑|はた}',  # 畑作
     'jp-kana-001-p028-c07-q03-s02-b02': '{秦|はた}',
     'jp-kana-001-p034-c09-q06-n02-r01': '{高麗|こま}',
     # These boxes contain only the part before the following kanji.

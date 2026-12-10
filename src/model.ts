@@ -22,6 +22,8 @@ export interface Note {
   marker?: string;
   style?: Style;
   order?: number;
+  kind?: string;
+  source_label?: string;
   [key: string]: unknown;
 }
 export interface Answer {
@@ -47,6 +49,7 @@ export interface Question {
   segments: Segment[];
   notes: Note[];
   answer_ids: string[];
+  source_label?: string;
   [key: string]: unknown;
 }
 export interface Page {
@@ -66,7 +69,9 @@ export interface SourceTable {
   heading?: string;
   title?: string;
   columns?: string[];
+  column_groups?: { text: string; span: number }[];
   rows?: unknown[][];
+  illustration?: { asset: string; alt: string };
   [key: string]: unknown;
 }
 export interface PageExtra {

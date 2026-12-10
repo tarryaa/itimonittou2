@@ -418,6 +418,20 @@ html[data-theme] .source-table summary {
 html[data-theme] .source-table table {
   font-size: 12px;
 }
+.source-illustration {
+  display: block;
+  width: 96px;
+  max-width: 100%;
+  height: auto;
+  margin: 4px 0 10px;
+  border-radius: 4px;
+}
+.exam-source {
+  margin-inline-start: 0.4em;
+  font: 0.68em/1.5 "Noto Sans JP", sans-serif;
+  color: var(--muted-ink);
+  white-space: nowrap;
+}
 html[data-theme] .source-table td,
 html[data-theme] .source-table th {
   padding: 6px;

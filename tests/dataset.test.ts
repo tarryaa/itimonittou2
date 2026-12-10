@@ -6,6 +6,7 @@ import {
   validateDataset,
 } from "../src/dataset";
 import type { Dataset } from "../src/model";
+import { applyMaterialCorrections } from "../src/material-corrections";
 const raw = JSON.parse(
   readFileSync(
     new URL("../public/data/original.json", import.meta.url),
@@ -116,6 +117,23 @@ describe("lossless source dataset", () => {
 });
 
 describe("diagram ownership and import robustness", () => {
+  it("applies the photographed pages without replacing IDs or other editions", () => {
+    const reviewed = applyMaterialCorrections(raw);
+    expect(parseDataset(reviewed)).toBe(reviewed);
+    expect(reviewed.questions.map((q) => q.id)).toEqual(raw.questions.map((q) => q.id));
+    expect(reviewed.answers.map((a) => a.id)).toEqual(raw.answers.map((a) => a.id));
+    expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
+    const suffix = "p014-c01-q12";
+    const questionId = `jp-kana-001-${suffix}`;
+    const findAnswer = (dataset: Dataset) => dataset.answers.find((a) => a.question_id === questionId)!;
+    expect(findAnswer(reviewed)).toMatchObject({ text: "後期", fill_text: "後" });
+    expect(findAnswer(raw).fill_text).toBe("後期");
+    const imported = structuredClone(raw);
+    findAnswer(imported).fill_text = "後（別版）";
+    expect(findAnswer(applyMaterialCorrections(imported)).fill_text).toBe("後（別版）");
+    expect(reviewed.tables!.filter((table) => table.illustration)).toHaveLength(32);
+  });
+
   it("attaches diagrams to the question identified by exact blank/answer IDs", () => {
     const normalized = normalizeDataset(raw);
     for (const number of [37, 55]) {

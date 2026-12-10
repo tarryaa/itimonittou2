@@ -50,5 +50,5 @@ test("one field per passage keeps existing boxes and adds a formatted note from 
   await expect(q.locator(".note .red-segment")).toHaveCount(2);
   await expect(
     q.locator(".note .red-segment").first().locator("rt"),
-  ).toHaveText("ちゅうしんせい");
+  ).toHaveText("ちゅうしん");
 });

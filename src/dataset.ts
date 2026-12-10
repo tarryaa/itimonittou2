@@ -111,6 +111,18 @@ export function parseDataset(input: unknown): Dataset {
       (t.columns !== undefined &&
         (!Array.isArray(t.columns) ||
           !t.columns.every((c) => typeof c === "string"))) ||
+      (t.column_groups !== undefined &&
+        (!Array.isArray(t.column_groups) ||
+          !t.column_groups.every((group) =>
+            record(group) && typeof group.text === "string" &&
+            finite(group.span) && Number.isInteger(group.span) &&
+            group.span > 0 && group.span <= 20,
+          ))) ||
+      (t.illustration !== undefined &&
+        (!record(t.illustration) ||
+          typeof t.illustration.asset !== "string" ||
+          !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t.illustration.asset) ||
+          typeof t.illustration.alt !== "string")) ||
       (t.rows !== undefined &&
         (!Array.isArray(t.rows) || !t.rows.every(Array.isArray))) ||
       (t.cells !== undefined && !Array.isArray(t.cells) && !record(t.cells)) ||

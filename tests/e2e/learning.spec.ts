@@ -342,7 +342,7 @@ test("red text converts into a linked blank and returns to red without losing hi
   let editor = page.getByRole("dialog", { name: "問題 1 を編集" });
   const note = editor.locator(".note-editor").first();
   const noteText = note.getByRole("textbox", { name: "補足説明 1", exact: true });
-  await noteText.fill((await noteText.inputValue()).replace(/【赤(\d+):中新世】/, "【空$1★2:中新世】"));
+  await noteText.fill((await noteText.inputValue()).replace(/【赤(\d+):中新】/, "【空$1★2:中新】"));
   await editor.getByRole("button", { name: "変更を保存" }).click();
   await expect(first.locator(".blank")).toHaveCount(2);
   await first.locator(".note .blank").click();
@@ -351,7 +351,7 @@ test("red text converts into a linked blank and returns to red without losing hi
     "true",
   );
   await expect(first.locator(".note .blank-reserve")).toBeVisible();
-  await expect(first.locator(".note .blank-reserve")).toContainText("中新世");
+  await expect(first.locator(".note .blank-reserve")).toContainText("中新");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await first.getByRole("button", { name: "問題の編集とタグ" }).click();
   await page
@@ -359,10 +359,10 @@ test("red text converts into a linked blank and returns to red without losing hi
     .click();
   editor = page.getByRole("dialog", { name: "問題 1 を編集" });
   const updatedNote = editor.getByRole("textbox", { name: "補足説明 1", exact: true });
-  await updatedNote.fill((await updatedNote.inputValue()).replace(/【空(\d+)★2:中新世】/, "【赤$1:中新世】"));
+  await updatedNote.fill((await updatedNote.inputValue()).replace(/【空(\d+)★2:中新】/, "【赤$1:中新】"));
   await editor.getByRole("button", { name: "変更を保存" }).click();
   await expect(first.locator(".blank")).toHaveCount(1);
-  await expect(first.locator(".note .red-segment")).toContainText("中新世");
+  await expect(first.locator(".note .red-segment")).toContainText("中新");
   await expect(
     first.getByRole("button", { name: "間違い履歴を開く" }),
   ).toHaveText("1");
