@@ -197,6 +197,26 @@ describe("diagram ownership and import robustness", () => {
     expect(() => parseDataset(bad)).toThrow(/伽藍配置図の空欄参照/);
   });
 
+  it("attaches all reviewed figures and tables to the related questions on pages 41, 48 and 49", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const table = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!.tables[0];
+    expect(table("p041-c11-q16").diagram?.panels.map((panel) => panel.title))
+      .toEqual(["4〜5世紀", "6世紀〜", "7世紀〜"]);
+    const map = table("p048-c14-q03").diagram!;
+    expect(map.panels[1].cells.map((c) => c.text)).toEqual(expect.arrayContaining([
+      "西海道", "山陰道", "北陸道", "山陽道", "東山道", "東海道", "南海道",
+    ]));
+    expect(map.legend).toContain("◎ 紀伊（国）");
+    expect(table("p049-c14-q09-s03").rows).toHaveLength(4);
+    const rankTable = table("p049-c14-q10");
+    expect(rankTable.rows).toHaveLength(9);
+    expect(rankTable.rows![0][0]).toMatchObject({ row_span: 5 });
+    expect(rankTable.rows!.at(-1)!.slice(-2)).toEqual(["令史", "下国目"]);
+    const hint = reviewed.page_extras!.find((e) => e.id.endsWith("p045-extra01"))!;
+    expect(hint.segments!.map((s) => s.text).join("")).toContain("（ ）と〔 〕");
+  });
+
   it("attaches diagrams to the question identified by exact blank/answer IDs", () => {
     const normalized = normalizeDataset(raw);
     for (const number of [37, 55]) {

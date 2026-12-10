@@ -418,6 +418,13 @@ html[data-theme] .source-table summary {
 html[data-theme] .source-table table {
   font-size: 12px;
 }
+.source-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.source-table-scroll .wide-table {
+  min-width: 430px;
+}
 .source-illustration {
   display: block;
   width: 96px;
@@ -454,6 +461,36 @@ html[data-theme] .source-table table {
 }
 .source-diagram-arrow {
   font-size: 1.25em;
+}
+.source-diagram-panels.has-three-panels {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 4px;
+}
+.source-diagram.is-map {
+  max-width: 520px;
+  color: var(--ink);
+}
+.source-diagram.is-map .source-diagram-panels {
+  grid-template-columns: minmax(78px, 1fr) minmax(0, 2.35fr);
+  align-items: start;
+}
+.source-diagram.is-map .source-diagram-cell {
+  font-size: 11px;
+  line-height: 1.14;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.source-diagram.is-map .source-diagram-cell.is-marker {
+  outline: 0;
+  font-size: 14px;
+}
+.source-diagram-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 4px 8px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
 }
 .source-diagram figcaption {
   margin-top: 8px;

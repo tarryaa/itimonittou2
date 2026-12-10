@@ -69,10 +69,13 @@ export interface DiagramCell {
   width: number;
   height?: number;
   red?: boolean;
+  marker?: boolean;
 }
 export interface SourceDiagram {
-  panels: { title: string; cells: DiagramCell[] }[];
+  layout?: "map";
+  panels: { title: string; cells: DiagramCell[]; columns?: number; rows?: number }[];
   note?: string;
+  legend?: string[];
 }
 export interface TemplePlan {
   label: string;

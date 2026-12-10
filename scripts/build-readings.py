@@ -116,7 +116,7 @@ for extra in source.get('page_extras', []):
         if seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
             add(seg['id'], seg.get('text', ''), 0, extra.get('heading', '補足'))
 # Match TableContent's derived segment IDs for masked textual cells.
-metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','diagram','temple_plans','column_groups','col_span'}
+metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','diagram','temple_plans','column_groups','col_span','row_span'}
 for table in source.get('tables', []):
     page = pages.get(table['page_id'], 0)
     def walk(value, path, mask=False):

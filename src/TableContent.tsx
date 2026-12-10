@@ -27,6 +27,7 @@ const metadata = new Set([
   "temple_plans",
   "column_groups",
   "col_span",
+  "row_span",
 ]);
 const labels: Record<string, string> = {
   cells: "図中の項目",
@@ -156,6 +157,7 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
       </div>
     );
   };
+  const wideTable = (table.column_groups?.length ?? 0) >= 6;
   const contentKeys = Object.keys(table).filter(
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),
   );
@@ -177,18 +179,25 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
         <p>{table.title}</p>
       )}
       {table.diagram && (
-        <figure className="source-diagram" aria-label={table.heading || "関係図"}>
-          <div className="source-diagram-panels">
+        <figure
+          className={`source-diagram${table.diagram.layout === "map" ? " is-map" : ""}`}
+          aria-label={table.heading || table.title || "関係図"}
+        >
+          <div className={`source-diagram-panels${table.diagram.panels.length === 3 ? " has-three-panels" : ""}`}>
             {table.diagram.panels.map((panel, panelIndex) => (
               <Fragment key={panel.title}>
-                {panelIndex > 0 && <span className="source-diagram-arrow" aria-hidden="true">→</span>}
+                {panelIndex > 0 && table.diagram?.layout !== "map" &&
+                  <span className="source-diagram-arrow" aria-hidden="true">→</span>}
                 <div className="source-diagram-panel" role="group" aria-label={panel.title}>
                   <strong>{panel.title}</strong>
-                  <div className="source-diagram-grid">
+                  <div className="source-diagram-grid" style={{
+                    gridTemplateColumns: `repeat(${panel.columns ?? 4}, minmax(0, 1fr))`,
+                    gridTemplateRows: `repeat(${panel.rows ?? 4}, minmax(24px, auto))`,
+                  }}>
                     {panel.cells.map((cell, cellIndex) => (
                       <span
                         key={cellIndex}
-                        className="source-diagram-cell"
+                        className={`source-diagram-cell${cell.marker ? " is-marker" : ""}`}
                         style={{
                           gridColumn: `${cell.column} / span ${cell.width}`,
                           gridRow: `${cell.row} / span ${cell.height ?? 1}`,
@@ -204,6 +213,11 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
               </Fragment>
             ))}
           </div>
+          {table.diagram.legend && (
+            <ul className="source-diagram-legend" aria-label="凡例">
+              {table.diagram.legend.map((entry) => <li key={entry}>{entry}</li>)}
+            </ul>
+          )}
           {table.diagram.note && <figcaption>{table.diagram.note}</figcaption>}
         </figure>
       )}
@@ -238,7 +252,13 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
         </div>
       )}
       {(table.rows || table.columns) && (
-        <table>
+        <div
+          className="source-table-scroll"
+          role={wideTable ? "region" : undefined}
+          aria-label={wideTable ? (table.heading || table.title || "図表") : undefined}
+          tabIndex={wideTable ? 0 : undefined}
+        >
+        <table className={wideTable ? "wide-table" : undefined}>
           <thead>
             {table.column_groups && (
               <tr>
@@ -247,11 +267,11 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
                 ))}
               </tr>
             )}
-            <tr>
+            {table.columns?.length ? <tr>
               {table.columns?.map((c, i) => (
                 <th key={i}>{value(c, `column-${i}`)}</th>
               ))}
-            </tr>
+            </tr> : null}
           </thead>
           <tbody>
             {table.rows?.map((row, i) => (
@@ -260,12 +280,16 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
                   <td key={j} colSpan={
                     isRecord(cell) && Number.isInteger(cell.col_span) && Number(cell.col_span) > 1
                       ? Number(cell.col_span) : undefined
+                  } rowSpan={
+                    isRecord(cell) && Number.isInteger(cell.row_span) && Number(cell.row_span) > 1
+                      ? Number(cell.row_span) : undefined
                   }>{value(cell, `row-${i}-${j}`)}</td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {contentKeys.map((k) => (
         <div key={k} className="table-field">
