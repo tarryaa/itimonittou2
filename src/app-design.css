@@ -426,6 +426,38 @@ html[data-theme] .source-table table {
   margin: 4px 0 10px;
   border-radius: 4px;
 }
+.source-diagram {
+  margin: 4px 0 10px;
+  max-width: 320px;
+}
+.source-diagram-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.source-diagram-panel > strong {
+  display: block;
+  margin-bottom: 4px;
+  text-align: center;
+}
+.source-diagram-grid {
+  display: grid;
+  grid-template: repeat(4, minmax(28px, auto)) / repeat(4, minmax(0, 1fr));
+}
+.source-diagram-cell {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  outline: 1px solid var(--rule);
+  margin: 0.5px;
+}
+.source-diagram-arrow {
+  font-size: 1.25em;
+}
+.source-diagram figcaption {
+  margin-top: 8px;
+}
 .exam-source {
   margin-inline-start: 0.4em;
   font: 0.68em/1.5 "Noto Sans JP", sans-serif;

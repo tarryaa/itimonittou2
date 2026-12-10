@@ -2,10 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { normalizeDataset } from "../../src/dataset";
 import { effectiveStars } from "../../src/filters";
+import { applyMaterialCorrections } from "../../src/material-corrections";
 import type { Dataset } from "../../src/model";
 
 const dataset = JSON.parse(readFileSync(new URL("../../public/data/original.json", import.meta.url), "utf8")) as Dataset;
-const questions = normalizeDataset(dataset);
+const questions = normalizeDataset(applyMaterialCorrections(dataset));
 const firstId = questions[0].id;
 const first = (page: Page) => page.locator(`[data-qid="${firstId}"]`);
 async function settled(page: Page) {

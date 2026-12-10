@@ -112,7 +112,7 @@ for extra in source.get('page_extras', []):
         if seg['type'] == 'red_text' or seg.get('style', {}).get('color') == 'red':
             add(seg['id'], seg.get('text', ''), 0, extra.get('heading', '補足'))
 # Match TableContent's derived segment IDs for masked textual cells.
-metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','column_groups','col_span'}
+metadata = {'id','page_id','related_question_id','heading','title','status','type','source_image','page_side','source_area','blank_id','answer_id','figure_id','illustration','diagram','column_groups','col_span'}
 for table in source.get('tables', []):
     page = pages.get(table['page_id'], 0)
     def walk(value, path, mask=False):
@@ -138,6 +138,10 @@ for table in source.get('tables', []):
     for i, col in enumerate(table.get('columns', [])): walk(col, f'column-{i}')
     for i, row in enumerate(table.get('rows', [])):
         for j, cell in enumerate(row): walk(cell, f'row-{i}-{j}')
+    for i, panel in enumerate(table.get('diagram', {}).get('panels', [])):
+        for j, cell in enumerate(panel['cells']):
+            if cell.get('red'):
+                add(f"{table['id']}-diagram-{i}-{j}", cell['text'], page, table.get('heading', '図'))
     for key, val in table.items():
         if key not in metadata and key not in {'columns','rows'}: walk(val, key)
 
@@ -153,6 +157,8 @@ overrides_by_id = {
     'jp-kana-001-p018-c03-q04-s02-n01-r02': '{土|ど}',  # 土器
     'jp-kana-001-p019-c03-q07-r01': '{稲|いな}',  # 稲作
     'jp-kana-001-p019-c03-q07-s01-r01': '{畑|はた}',  # 畑作
+    'jp-kana-001-p023-c04-q13-n01-r01': '{明|めい}',  # 明帝
+    'jp-kana-001-p025-c05-q09-n01-t02-photo-r02': '{七|しち}',  # 七国諸軍事
     'jp-kana-001-p028-c07-q03-s02-b02': '{秦|はた}',
     'jp-kana-001-p034-c09-q06-n02-r01': '{高麗|こま}',
     # These boxes contain only the part before the following kanji.

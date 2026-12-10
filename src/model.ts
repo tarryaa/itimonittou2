@@ -62,6 +62,18 @@ export interface Page {
   chapter_candidates?: { number: number; title: string }[];
   [key: string]: unknown;
 }
+export interface DiagramCell {
+  text: string;
+  row: number;
+  column: number;
+  width: number;
+  height?: number;
+  red?: boolean;
+}
+export interface SourceDiagram {
+  panels: { title: string; cells: DiagramCell[] }[];
+  note?: string;
+}
 export interface SourceTable {
   id: string;
   page_id: string;
@@ -72,6 +84,7 @@ export interface SourceTable {
   column_groups?: { text: string; span: number }[];
   rows?: unknown[][];
   illustration?: { asset: string; alt: string };
+  diagram?: SourceDiagram;
   [key: string]: unknown;
 }
 export interface PageExtra {

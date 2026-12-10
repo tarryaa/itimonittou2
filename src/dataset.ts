@@ -19,6 +19,22 @@ const finite = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 const stars = (v: unknown) =>
   Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 3;
+const diagramTrack = (v: unknown): v is number =>
+  finite(v) && Number.isInteger(v) && v >= 1 && v <= 4;
+function validDiagram(value: unknown): boolean {
+  return record(value) && (value.note === undefined || typeof value.note === "string") &&
+    Array.isArray(value.panels) && value.panels.length === 2 &&
+    value.panels.every((panel) =>
+      record(panel) && id(panel.title) && Array.isArray(panel.cells) && panel.cells.length > 0 &&
+      panel.cells.every((cell: unknown) =>
+        record(cell) && id(cell.text) &&
+        diagramTrack(cell.column) && diagramTrack(cell.width) &&
+        cell.column + cell.width <= 5 && diagramTrack(cell.row) &&
+        (cell.height === undefined || (diagramTrack(cell.height) && cell.row + cell.height <= 5)) &&
+        (cell.red === undefined || typeof cell.red === "boolean"),
+      ),
+    );
+}
 const segmentsOf = (q: Question): Segment[] => [
   ...q.segments,
   ...q.notes.flatMap((n) => n.segments),
@@ -123,6 +139,7 @@ export function parseDataset(input: unknown): Dataset {
           typeof t.illustration.asset !== "string" ||
           !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t.illustration.asset) ||
           typeof t.illustration.alt !== "string")) ||
+      (t.diagram !== undefined && !validDiagram(t.diagram)) ||
       (t.rows !== undefined &&
         (!Array.isArray(t.rows) || !t.rows.every(Array.isArray))) ||
       (t.cells !== undefined && !Array.isArray(t.cells) && !record(t.cells)) ||

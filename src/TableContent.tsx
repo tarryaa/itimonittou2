@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Answer, Segment, SourceTable } from "./model";
 import { Segments } from "./Segments";
 
@@ -18,6 +18,7 @@ const metadata = new Set([
   "answer_id",
   "figure_id",
   "illustration",
+  "diagram",
   "column_groups",
   "col_span",
 ]);
@@ -153,7 +154,8 @@ export default function TableContent({ table, all, answers }: Props) {
     (k) => !metadata.has(k) && !["columns", "rows"].includes(k),
   );
   const hasContent =
-    !!table.illustration || !!table.rows?.length || !!table.columns?.length || contentKeys.length > 0;
+    !!table.illustration || !!table.diagram || !!table.rows?.length ||
+    !!table.columns?.length || contentKeys.length > 0;
   return (
     <details className="source-table" ref={root} open={!table.illustration}>
       <summary>{table.heading || table.title || "図表の文字情報"}</summary>
@@ -167,6 +169,37 @@ export default function TableContent({ table, all, answers }: Props) {
       )}
       {table.title && table.heading && table.title !== table.heading && (
         <p>{table.title}</p>
+      )}
+      {table.diagram && (
+        <figure className="source-diagram" aria-label={table.heading || "関係図"}>
+          <div className="source-diagram-panels">
+            {table.diagram.panels.map((panel, panelIndex) => (
+              <Fragment key={panel.title}>
+                {panelIndex > 0 && <span className="source-diagram-arrow" aria-hidden="true">→</span>}
+                <div className="source-diagram-panel" role="group" aria-label={panel.title}>
+                  <strong>{panel.title}</strong>
+                  <div className="source-diagram-grid">
+                    {panel.cells.map((cell, cellIndex) => (
+                      <span
+                        key={cellIndex}
+                        className="source-diagram-cell"
+                        style={{
+                          gridColumn: `${cell.column} / span ${cell.width}`,
+                          gridRow: `${cell.row} / span ${cell.height ?? 1}`,
+                        }}
+                      >
+                        {cell.red
+                          ? red(cell.text, `diagram-${panelIndex}-${cellIndex}`)
+                          : cell.text}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </Fragment>
+            ))}
+          </div>
+          {table.diagram.note && <figcaption>{table.diagram.note}</figcaption>}
+        </figure>
       )}
       {(table.rows || table.columns) && (
         <table>

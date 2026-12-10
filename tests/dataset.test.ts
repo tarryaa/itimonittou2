@@ -120,8 +120,9 @@ describe("diagram ownership and import robustness", () => {
   it("applies the photographed pages without replacing IDs or other editions", () => {
     const reviewed = applyMaterialCorrections(raw);
     expect(parseDataset(reviewed)).toBe(reviewed);
-    expect(reviewed.questions.map((q) => q.id)).toEqual(raw.questions.map((q) => q.id));
-    expect(reviewed.answers.map((a) => a.id)).toEqual(raw.answers.map((a) => a.id));
+    const branch = "jp-kana-001-p020-c03-q13-s01";
+    expect(reviewed.questions.map((q) => q.id)).toEqual([...raw.questions.map((q) => q.id), branch]);
+    expect(reviewed.answers.map((a) => a.id)).toEqual([...raw.answers.map((a) => a.id), `${branch}-a01`]);
     expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
     const suffix = "p014-c01-q12";
     const questionId = `jp-kana-001-${suffix}`;
@@ -131,7 +132,43 @@ describe("diagram ownership and import robustness", () => {
     const imported = structuredClone(raw);
     findAnswer(imported).fill_text = "後（別版）";
     expect(findAnswer(applyMaterialCorrections(imported)).fill_text).toBe("後（別版）");
-    expect(reviewed.tables!.filter((table) => table.illustration)).toHaveLength(32);
+    expect(reviewed.tables!.filter((table) => table.illustration)).toHaveLength(0);
+  });
+
+  it("adds the page continuation with its own answer and places body diagrams with their questions", () => {
+    const reviewed = applyMaterialCorrections(raw);
+    const normalized = normalizeDataset(reviewed);
+    const page20 = normalized.filter((q) => q.pageNumber === 20);
+    const continuation = page20[0];
+    expect(continuation.source).toMatchObject({
+      id: "jp-kana-001-p020-c03-q13-s01",
+      parent_id: "jp-kana-001-p019-c03-q13",
+    });
+    expect(continuation.answers).toMatchObject([{ text: "垂柳遺跡", fill_text: "垂柳" }]);
+    expect(continuation.source.segments.find((s) => s.type === "blank")?.stars).toBe(2);
+    expect(reviewed.pages.find((p) => p.page_number === 20)?.question_ids).toContain(continuation.id);
+    expect(page20[1].source.notes).toHaveLength(0);
+    const kingdom = normalized.find((q) => q.id.endsWith("p023-c04-q10"))!;
+    expect(kingdom.answers[1].fill_text).toBe("邪馬台国");
+    expect(kingdom.source.segments.map((s) => s.text).join("")).toContain("（国名）が30余国（29国）");
+    const owner = normalized.find((q) => q.id.endsWith("p024-c05-q04-s02"))!;
+    expect(owner.tables[0].diagram!.panels.map((p) => p.title)).toEqual(["3世紀", "4〜5世紀"]);
+    expect(normalized.find((q) => q.id.endsWith("p025-c05-q06"))?.tables[0].columns).toHaveLength(4);
+  });
+
+  it("omits retired margin illustrations when loading a previously exported source", () => {
+    const old = structuredClone(raw);
+    const marginFigure = {
+      id: "jp-kana-001-p012-q04-photo-figure",
+      page_id: "jp-kana-001-p012",
+      related_question_id: "jp-kana-001-p012-q04",
+      illustration: { asset: "naumann-elephant", alt: "ナウマンゾウ" },
+    };
+    const imported = { ...marginFigure, illustration: { ...marginFigure.illustration, asset: "user-diagram" } };
+    old.tables!.push(marginFigure);
+    expect(applyMaterialCorrections(old).tables).not.toContain(marginFigure);
+    old.tables![old.tables!.length - 1] = imported;
+    expect(applyMaterialCorrections(old).tables).toContain(imported);
   });
 
   it("attaches diagrams to the question identified by exact blank/answer IDs", () => {

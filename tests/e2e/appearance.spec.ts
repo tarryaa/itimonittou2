@@ -159,7 +159,7 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   expect(backup.state.settings.accent).toBe("vermilion");
   expect(backup.state.settings.theme).toBe("aqua-light");
   expect(backup.state.mistakes).toHaveLength(1);
-  expect(backup.dataset.questions).toHaveLength(1496);
+  expect(backup.dataset.questions).toHaveLength(1497);
   await close(page);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute(
