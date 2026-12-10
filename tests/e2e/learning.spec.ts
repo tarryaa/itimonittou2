@@ -88,8 +88,13 @@ test("source total stays complete while visible red terms toggle independently a
 }) => {
   await start(page);
   const second = card(page, "jp-kana-001-p012-q02");
-  const red = second.locator(".red-segment");
+  const red = second.locator(".question-text .red-segment, .note .red-segment");
   await expect(red).toHaveCount(3);
+  const tableRed = second.locator(".source-table .red-segment");
+  await expect(tableRed).toHaveCount(3);
+  await expect(tableRed.first()).toHaveAttribute("aria-pressed", "false");
+  await tableRed.first().click();
+  await expect(tableRed.first()).toHaveAttribute("aria-pressed", "true");
   await expect(red.nth(0)).toHaveAttribute("aria-pressed", "false");
   await red.nth(0).click();
   await expect(red.nth(0)).toHaveAttribute("aria-pressed", "true");
