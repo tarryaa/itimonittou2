@@ -165,7 +165,7 @@ test("theme, font setting, mistake history and the deep reading anchor survive r
     .getByRole("radio", { name: "アクア・ダーク", exact: true })
     .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "aqua-dark");
-  const slider = modal.getByRole("slider");
+  const slider = modal.getByRole("slider", { name: /^本文の文字サイズ/ });
   await slider.focus();
   await slider.press("ArrowRight");
   await expect(slider).toHaveValue("18");
@@ -203,7 +203,7 @@ test("theme, font setting, mistake history and the deep reading anchor survive r
   await expect(
     reopened.getByRole("radio", { name: "アクア・ダーク", exact: true }),
   ).toBeChecked();
-  await expect(reopened.getByRole("slider")).toHaveValue("18");
+  await expect(reopened.getByRole("slider", { name: /^本文の文字サイズ/ })).toHaveValue("18");
 });
 
 test("full JSON backups include the selected theme alongside learning records", async ({
