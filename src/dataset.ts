@@ -219,6 +219,11 @@ export function parseDataset(input: unknown): Dataset {
   return d;
 }
 
+export function hasPhotoReview(dataset: Dataset): boolean {
+  return dataset.questions.length > 0 &&
+    dataset.questions.every((question) => question.review_status === "photo_compared");
+}
+
 /** Referential checks never join by answer text or printed number. */
 export function validateDataset(d: Dataset): ValidationResult {
   const errors: string[] = [],
@@ -315,13 +320,14 @@ export function validateDataset(d: Dataset): ValidationResult {
     warnings.push(
       `問題本文が未収録のページ: ${empty.join("・")}（ページ補足は別途表示）`,
     );
-  if (d.ready_for_production === false)
+  const photoReviewed = hasPhotoReview(d);
+  if (d.ready_for_production === false && !photoReviewed)
     warnings.push(
       "教材原本は本番利用不可のドラフトとして登録されています。原画像との完全照合は未完了です。",
     );
-  if (d.quality_note) warnings.push(d.quality_note);
+  if (d.quality_note && !photoReviewed) warnings.push(d.quality_note);
   if (d.review_issues?.length)
-    warnings.push(`教材内の要確認事項: ${d.review_issues.length}件`);
+    warnings.push(`${photoReviewed ? "教材原本に記録された" : "教材内の"}要確認事項: ${d.review_issues.length}件`);
   const unknownStars = d.questions.filter(
     (q) => q.importance_stars === null,
   ).length;

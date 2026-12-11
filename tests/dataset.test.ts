@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
+  hasPhotoReview,
   normalizeDataset,
   parseDataset,
   validateDataset,
@@ -437,6 +438,9 @@ describe("diagram ownership and import robustness", () => {
     const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
     expect(questions.filter((q) => q.pageNumber >= 148)).toHaveLength(122);
     expect(reviewed.questions.filter((q) => q.review_status !== "photo_compared")).toEqual([]);
+    expect(hasPhotoReview(raw)).toBe(false);
+    expect(hasPhotoReview(reviewed)).toBe(true);
+    expect(validateDataset(reviewed).warnings.join("\n")).not.toContain("原画像との完全照合は未完了");
     const rennyo = find("p149-c47-q08-s01");
     expect(rennyo.pageNumber).toBe(151);
     expect(rennyo.source.parent_id).toBe(find("p151-c48-q09").id);

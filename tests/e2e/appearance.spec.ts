@@ -160,6 +160,10 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   expect(backup.state.settings.theme).toBe("aqua-light");
   expect(backup.state.mistakes).toHaveLength(1);
   expect(backup.dataset.questions).toHaveLength(1507);
+  await preferences.getByRole("button", { name: "教材の収録状況・要確認事項" }).click();
+  await expect(page.getByRole("dialog", { name: "教材の収録状況" })).toContainText(
+    "収録されている全問題を写真と照合済みです",
+  );
   await close(page);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute(

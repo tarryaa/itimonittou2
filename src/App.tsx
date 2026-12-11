@@ -33,7 +33,7 @@ import type {
   Answer,
   PageExtra,
 } from "./model";
-import { isLearningHint, normalizeDataset, parseDataset, validateDataset } from "./dataset";
+import { hasPhotoReview, isLearningHint, normalizeDataset, parseDataset, validateDataset } from "./dataset";
 import { applyMaterialCorrections } from "./material-corrections";
 import {
   emptyStudy,
@@ -1500,11 +1500,14 @@ export default function App() {
       {panel === "audit" && (
         <Modal title="教材の収録状況" onClose={() => setPanel("")}>
           <div className="notice">
-            <b>原本との照合が未完了の教材です</b>
-            <p>{data.quality_note}</p>
-            <p>
-              アプリは提供JSONの内容を保持します。原書画像がないため、原書との一致は検証していません。
-            </p>
+            {hasPhotoReview(data) ? (
+              <b>収録されている全問題を写真と照合済みです</b>
+            ) : (
+              <>
+                <b>原本との照合が未完了の教材です</b>
+                <p>{data.quality_note}</p>
+              </>
+            )}
           </div>
           <p>
             {data.pages.length}ページ / {questions.length}問 /{" "}
@@ -1519,7 +1522,7 @@ export default function App() {
           {audit?.warnings.map((w, i) => (
             <p key={i}>{w}</p>
           ))}
-          <h3>教材に記録された要確認事項（{data.review_issues?.length}件）</h3>
+          <h3>教材原本に記録された要確認事項（{data.review_issues?.length}件）</h3>
           {data.review_issues?.map((issue) => (
             <div className="audit-issue" key={issue.id}>
               <small>
