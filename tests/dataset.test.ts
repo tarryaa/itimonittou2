@@ -123,7 +123,14 @@ describe("diagram ownership and import robustness", () => {
     const branch = "jp-kana-001-p020-c03-q13-s01";
     const ako = "jp-kana-001-p075-c22-q06-s01";
     const calligraphy = "jp-kana-001-p119-c36-q21-s01";
-    expect(reviewed.questions.map((q) => q.id)).toEqual([...raw.questions.map((q) => q.id), branch, ako, calligraphy]);
+    const muromachiBranches = [
+      "jp-kana-001-p127-c39-q08-s01",
+      "jp-kana-001-p132-c41-q08-s01",
+      "jp-kana-001-p133-c41-q13-s01",
+    ];
+    expect(reviewed.questions.map((q) => q.id)).toEqual([
+      ...raw.questions.map((q) => q.id), branch, ako, calligraphy, ...muromachiBranches,
+    ]);
     const retired = new Set([
       "jp-kana-001-p068-c20-q13-s01-a02",
       "jp-kana-001-p071-c21-q04-a01",
@@ -144,6 +151,8 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p076-c22-q13-a03",
       `${calligraphy}-a01`,
       `${calligraphy}-a02`,
+      ...muromachiBranches.map((id) => `${id}-a01`),
+      `${muromachiBranches[2]}-a02`,
     ]);
     expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
     const suffix = "p014-c01-q12";
@@ -364,6 +373,30 @@ describe("diagram ownership and import robustness", () => {
     expect(table.rows?.[4][3]).toMatchObject({ row_span: 2 });
     const tree = find("p122-c38-q01").tables[0].tree!;
     expect(tree.root.children?.map((node) => node.text)).toEqual(["90 亀山（大覚寺統）", "89 後深草（持明院統）"]);
+  });
+  it("relinks the photographed Muromachi branches, pages and figures", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 124 && q.pageNumber <= 135)).toHaveLength(113);
+    expect(questions.filter((q) => q.pageNumber === 125)).toHaveLength(0);
+    const kitabatake = find("p127-c39-q07-s01");
+    expect(kitabatake.source.parent_id).toBe(find("p127-c39-q06").id);
+    expect(kitabatake.answers[0].text).toBe("北畠親房");
+    expect(find("p127-c39-q09").tables).toHaveLength(0);
+    const yagyuu = find("p134-c42-q12-s04");
+    expect(yagyuu.pageNumber).toBe(135);
+    expect(reviewed.pages.find((p) => p.page_number === 134)?.question_ids).not.toContain(yagyuu.id);
+    expect(reviewed.pages.find((p) => p.page_number === 135)?.question_ids).toContain(yagyuu.id);
+    const map = find("p129-c40-q13-s02").tables[0].diagram!;
+    expect(map.panels[0].cells.filter((cell) => cell.red).map((cell) => cell.text)).toEqual([
+      "上野", "下野", "常陸", "武蔵", "相模", "下総", "上総", "安房",
+    ]);
+    const onin = find("p133-c41-q13-s01");
+    expect(onin.source.parent_id).toBe(find("p132-c41-q13").id);
+    expect(onin.tables.map((table) => table.page_id)).toEqual([onin.source.page_id, onin.source.page_id]);
+    expect(onin.tables[0].rows).toHaveLength(4);
+    expect(onin.tables[1].tree?.root.children).toHaveLength(3);
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

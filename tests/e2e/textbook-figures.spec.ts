@@ -161,3 +161,34 @@ test("the Buddhism table and imperial branches remain readable on a phone", asyn
   await expect(figure.getByText("栄仁親王", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("the Kamakura-fu map and Muromachi diagrams reveal their printed red labels", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  async function search(suffix: string) {
+    await page.getByRole("button", { name: /^絞り込み/ }).click();
+    const filters = page.getByRole("dialog");
+    const id = `jp-kana-001-${suffix}`;
+    await filters.getByRole("searchbox").fill(id);
+    await filters.getByRole("button", { name: "この条件で表示" }).click();
+    return page.locator(`[data-qid="${id}"]`);
+  }
+  const map = (await search("p129-c40-q13-s02")).getByRole("figure", { name: "鎌倉府の管轄図" });
+  await expect(map.getByText("甲斐", { exact: true })).toBeVisible();
+  const provinces = map.locator(".red-segment");
+  await expect(provinces).toHaveCount(8);
+  await provinces.first().tap();
+  await expect(provinces.first().locator("rt")).toHaveText("こうずけ");
+  await expect(provinces.last()).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const organization = (await search("p130-c40-q22")).getByRole("figure", { name: "室町幕府の機構" });
+  await expect(organization.getByText("羽州探題", { exact: true })).toBeVisible();
+  await expect(organization.getByText("地頭", { exact: true })).toBeVisible();
+
+  const onin = await search("p133-c41-q13-s01");
+  await expect(onin.getByRole("table").locator("tbody tr")).toHaveCount(4);
+  const genealogy = onin.getByRole("figure", { name: "応仁の乱の家系図" });
+  await expect(genealogy.getByText("畠山氏", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

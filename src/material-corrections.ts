@@ -46,8 +46,8 @@ export function applyMaterialCorrections(dataset: Dataset): Dataset {
   const reviewedAnswers: (RecordChange<Answer> | RecordRemoval<Answer>)[] = changes.answers;
   for (const { before, after } of reviewedQuestions) {
     const existing = sourceQuestions.get(after.id) ?? null;
-    if (before === null && (!sourcePages.has(after.page_id) ||
-      (after.parent_id && !sourceQuestions.has(after.parent_id)))) continue;
+    if (!sourcePages.has(after.page_id) ||
+      (after.parent_id && !sourceQuestions.has(after.parent_id))) continue;
     if (equal(existing, before) || equal(existing, after)) eligible.add(after.id);
   }
   for (const change of reviewedAnswers) {
@@ -67,20 +67,29 @@ export function applyMaterialCorrections(dataset: Dataset): Dataset {
     ),
   );
   const addedByPage = new Map<string, string[]>();
+  const removedByPage = new Map<string, Set<string>>();
   for (const { before, after } of reviewedQuestions) {
-    if (before !== null || !eligible.has(after.id)) continue;
+    if (before?.page_id === after.page_id || !eligible.has(after.id)) continue;
     const pending = addedByPage.get(after.page_id) ?? [];
     pending.push(after.id);
     addedByPage.set(after.page_id, pending);
+    if (before) {
+      const removed = removedByPage.get(before.page_id) ?? new Set<string>();
+      removed.add(after.id);
+      removedByPage.set(before.page_id, removed);
+    }
   }
   let pages = dataset.pages;
-  for (const [pageId, added] of addedByPage) {
+  for (const pageId of new Set([...addedByPage.keys(), ...removedByPage.keys()])) {
     const index = pages.findIndex((page) => page.id === pageId);
+    if (index === -1) continue;
     const page = pages[index];
-    const missing = added.filter((id) => !page.question_ids.includes(id));
-    if (!missing.length) continue;
+    const removed = removedByPage.get(pageId);
+    const retained = removed ? page.question_ids.filter((id) => !removed.has(id)) : page.question_ids;
+    const added = (addedByPage.get(pageId) ?? []).filter((id) => !retained.includes(id));
+    if (!added.length && retained.length === page.question_ids.length) continue;
     if (pages === dataset.pages) pages = [...pages];
-    pages[index] = { ...page, question_ids: [...page.question_ids, ...missing] };
+    pages[index] = { ...page, question_ids: [...retained, ...added] };
   }
   const originalTables = dataset.tables ?? [];
   const retired: Readonly<Record<string, string>> = corrections.retiredMarginIllustrations;
@@ -89,15 +98,14 @@ export function applyMaterialCorrections(dataset: Dataset): Dataset {
   ) ? originalTables.filter((table) =>
     !table.illustration || retired[table.id] !== table.illustration.asset
   ) : originalTables;
-  const reviewedTables = changes.tables.map((change) => ({
-    ...change,
-    // JSON imports widen the checked diagram building kinds to string.
-    after: change.after as SourceTable,
-  }));
+  // JSON imports widen the checked diagram building kinds to string.
+  const reviewedTables = changes.tables as (RecordChange<SourceTable> | RecordRemoval<SourceTable>)[];
   const tables = revise<SourceTable>(sourceTables,
-    reviewedTables.filter(({ after }) =>
-      after.related_question_id && eligible.has(after.related_question_id),
-    ),
+    reviewedTables.filter((change) => {
+      const table = change.after ?? change.before;
+      return !!table?.related_question_id && eligible.has(table.related_question_id) &&
+        sourcePages.has(table.page_id);
+    }),
   );
   const originalExtras = dataset.page_extras ?? [];
   const extraChanges: (RecordChange<PageExtra> | RecordRemoval<PageExtra>)[] = changes.page_extras;

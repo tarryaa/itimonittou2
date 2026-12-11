@@ -73,7 +73,7 @@ export interface DiagramCell {
   parts?: { text: string; red?: boolean }[];
 }
 export interface SourceDiagram {
-  layout?: "map" | "hierarchy";
+  layout?: "map" | "hierarchy" | "territory";
   panels: { title: string; cells: DiagramCell[]; columns?: number; rows?: number }[];
   note?: string;
   legend?: string[];

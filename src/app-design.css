@@ -523,6 +523,17 @@ html[data-theme] .source-table table {
   outline: 0;
   font-size: 14px;
 }
+.source-diagram.is-territory .source-diagram-panels {
+  grid-template-columns: minmax(0, 1fr);
+}
+.source-diagram.is-territory .source-diagram-cell {
+  outline: 1px dashed var(--rule);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.source-diagram.is-territory .source-diagram-cell.is-marker {
+  outline: 0;
+}
 .source-diagram.is-hierarchy {
   max-width: 460px;
   color: var(--ink);

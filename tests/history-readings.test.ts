@@ -26,6 +26,7 @@ describe("historical readings in the shipped dataset", () => {
     ["p083-c25-q04-r02", "源信", ["げんしん"]],
     ["p094-c29-q11-b01", "地頭", ["じとう"]],
     ["p126-c39-q03-s02-b02", "北", ["ほく"]],
+    ["p135-c42-q17-s02-b01", "畠山義就", ["はたけやまよしなり"]],
     ["p137-c43-q02-b01", "明", ["みん"]],
     ["p139-c44-q08-b01", "三浦の乱", ["さんぽ", "らん"]],
   ])("uses the reading for the historical context in %s", (id, text, expected) => {

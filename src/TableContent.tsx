@@ -209,7 +209,8 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
                 {panelIndex > 0 && table.diagram?.layout !== "map" &&
                   <span className="source-diagram-arrow" aria-hidden="true">→</span>}
                 <div className="source-diagram-panel" role="group" aria-label={panel.title}>
-                  {table.diagram?.layout !== "hierarchy" && <strong>{panel.title}</strong>}
+                  {table.diagram?.layout !== "hierarchy" && table.diagram?.layout !== "territory" &&
+                    <strong>{panel.title}</strong>}
                   <div className="source-diagram-grid" style={{
                     gridTemplateColumns: `repeat(${panel.columns ?? 4}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${panel.rows ?? 4}, minmax(24px, auto))`,

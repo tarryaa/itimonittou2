@@ -23,12 +23,13 @@ const stars = (v: unknown) =>
 const validTrack = (n: unknown, min: number, max: number): n is number =>
   finite(n) && Number.isInteger(n) && n >= min && n <= max;
 function validDiagram(value: unknown): boolean {
-  if (!record(value) ||
-    (value.layout !== undefined && value.layout !== "map" && value.layout !== "hierarchy") ||
+  if (!record(value)) return false;
+  const singlePanel = value.layout === "hierarchy" || value.layout === "territory";
+  if ((value.layout !== undefined && value.layout !== "map" && !singlePanel) ||
     (value.note !== undefined && typeof value.note !== "string") ||
     (value.legend !== undefined && (!Array.isArray(value.legend) || !value.legend.every(id))) ||
     !Array.isArray(value.panels) ||
-    (value.layout === "hierarchy" ? value.panels.length !== 1 : !validTrack(value.panels.length, 2, 3))) return false;
+    (singlePanel ? value.panels.length !== 1 : !validTrack(value.panels.length, 2, 3))) return false;
   return value.panels.every((panel) => {
     if (!record(panel) || !id(panel.title) || !Array.isArray(panel.cells) || !panel.cells.length) return false;
     const columns = panel.columns ?? 4;
