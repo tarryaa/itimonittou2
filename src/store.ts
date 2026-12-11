@@ -26,6 +26,7 @@ export interface Position {
   offset: number;
 }
 export type AppTheme = "classic" | "aqua-dark" | "aqua-light";
+export type ReadingFont = "mixed" | "gothic";
 export type RevealMode = "tap" | "show" | "line";
 export interface RevealSettings {
   red: RevealMode;
@@ -50,6 +51,7 @@ export interface UserState {
   position?: Position;
   settings: {
     fontSize: number;
+    readingFont?: ReadingFont;
     theme?: AppTheme;
     reveal?: RevealSettings;
     accent?: AccentColor;
@@ -632,6 +634,11 @@ export function validateBackup(input: unknown): AppData {
     s.settings.theme === undefined ||
       ["classic", "aqua-dark", "aqua-light"].includes(s.settings.theme),
     "テーマ設定が不正です。",
+  );
+  check(
+    s.settings.readingFont === undefined ||
+      s.settings.readingFont === "mixed" || s.settings.readingFont === "gothic",
+    "書体設定が不正です。",
   );
   check(
     s.settings.accent === undefined || isAccentColor(s.settings.accent),

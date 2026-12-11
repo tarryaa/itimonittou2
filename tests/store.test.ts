@@ -204,6 +204,18 @@ describe("backup protection and persistence", () => {
     );
   });
 
+  it("restores Gothic typography from saved preferences and backups", async () => {
+    const state = learned();
+    expect(validateBackup(exportBackup(original, state)).state.settings.readingFont).toBeUndefined();
+    state.settings.readingFont = "gothic";
+    await saveState(state, { changed: ["preferences"] });
+    expect((await loadAppData(original)).state.settings.readingFont).toBe("gothic");
+    const backup = JSON.parse(exportBackup(original, state));
+    expect(validateBackup(backup).state.settings.readingFont).toBe("gothic");
+    backup.state.settings.readingFont = "unknown";
+    expect(() => validateBackup(backup)).toThrow(/書体設定/);
+  });
+
   it("preserves accent choices through preferences-only saves, restore and undo without changing mistake events", async () => {
     const selected = learned();
     selected.settings.accent = "rose";

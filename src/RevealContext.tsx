@@ -144,37 +144,42 @@ export function useSegmentVisibility(
 ) {
   const context = useStudyDisplay();
   const mode = context.settings[kind];
-  const forced = Boolean(context.study?.forceHidden[id]);
+  const known = kind === "blanks" && Boolean(context.study?.knownBlanks[id]);
+  const forced = !known && Boolean(context.study?.forceHidden[id]);
   const [above, setAbove] = useState(false);
   const [manual, setManual] = useState<boolean | undefined>();
   useLayoutEffect(() => {
-    if (!ref.current || !context.observe) return;
+    if (known || !ref.current || !context.observe) return;
     return context.observe(ref.current, {
       update: setAbove,
       reset: () => setManual(undefined),
     });
-  }, [ref, context.observe]);
+  }, [ref, context.observe, known]);
   useLayoutEffect(() => {
     setManual(undefined);
-  }, [mode, allVisible, forced, context.settings.line]);
+  }, [mode, allVisible, forced, known, context.settings.line]);
   const natural =
     !forced && (allVisible || mode === "show" || (mode === "line" && above));
   const plainTap = mode === "tap" && !allVisible && !forced;
-  const visible = plainTap
+  const visible = known || (plainTap
     ? open
-    : (manual ?? (forced ? false : open || natural));
+    : (manual ?? (forced ? false : open || natural)));
   const toggle = () => {
+    if (known) return;
     if (!plainTap) setManual(!visible);
     onToggle();
   };
-  const toggleForced = () =>
+  const toggleForced = () => {
+    if (known) return;
     context.onStudyChange?.({
       forceHidden: { ...context.study?.forceHidden, [id]: !forced },
     });
+  };
   return {
     visible,
     toggle,
     forced,
+    known,
     toggleForced,
     bulk: allVisible && !forced && manual !== false,
     context,

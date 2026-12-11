@@ -536,7 +536,7 @@ html[data-theme^="aqua-"] .modal-actions {
 }
 html[data-theme^="aqua-"]
   .modal
-  input:not([type="checkbox"]):not([type="range"]),
+  input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
 html[data-theme^="aqua-"] .modal select,
 html[data-theme^="aqua-"] .modal textarea {
   border-color: var(--line);

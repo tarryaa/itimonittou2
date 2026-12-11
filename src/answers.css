@@ -203,21 +203,26 @@ html body button.blank-known {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted-ink, #758078);
+  color: var(--muted-ink, #657269);
   border-radius: 6px;
-  font: 500 18px/1 sans-serif;
+  vertical-align: middle;
+}
+html body button.blank-known svg {
+  margin: auto;
   vertical-align: middle;
 }
 html body button.blank-known:hover {
   background: var(--soft, #eff2ec);
 }
-html body button.blank-known[aria-pressed="false"] {
-  opacity: 0.42;
-}
 html body button.blank-known[aria-pressed="true"] {
-  color: var(--accent, #346359);
-  font-size: 24px;
-  font-weight: 700;
+  color: var(--red, #a53636);
+}
+html body button.blank-known[aria-pressed="true"] svg {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 50%;
+}
+html body .blank.inline-answer[aria-disabled="true"] {
+  cursor: default;
 }
 html body .blank.inline-answer.force-hidden::before {
   border-style: dashed;

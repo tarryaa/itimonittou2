@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
+import { Circle, CircleCheck } from "lucide-react";
 import type { Answer, Segment, Style } from "./model";
 import { TextMarkup } from "./TextMarkup";
 import { markupPlainText, parseMarkup, type MarkupNode } from "./text-markup";
@@ -149,7 +150,7 @@ function Blank({
   onToggle: () => void;
 }) {
   const anchor = useRef<HTMLButtonElement>(null);
-  const { visible, toggle, forced, toggleForced, bulk, context } =
+  const { visible, toggle, forced, toggleForced, bulk, known, context } =
     useSegmentVisibility(
       anchor,
       segment.id,
@@ -165,7 +166,6 @@ function Blank({
       : "解答未登録";
   const plainAnswer = markupPlainText(reserve);
   const hasReading = hasAutoReadings(segment.id, reserve) || /\{[^{}|]+\|[^{}|]+\}/u.test(reserve);
-  const known = Boolean(context.study?.knownBlanks[segment.id]);
   const stars = Math.max(0, Math.min(3, segment.stars ?? 0));
   const letters = useMemo(() => {
     if (hasReading || /[\*{}]/.test(reserve)) return null;
@@ -196,9 +196,11 @@ function Blank({
           className={`blank inline-answer ${bulk ? "bulk-visible" : ""} ${visible ? "is-open is-revealed" : ""} ${forced ? "force-hidden" : ""} ${hasReading ? "has-reading" : ""}`}
           data-revealed={visible}
           aria-label={
-            visible
-              ? `解答：${plainAnswer}。タップして隠す`
-              : `空欄の解答を表示、重要度${stars}`
+            known
+              ? `解答：${plainAnswer}。○付きのため常時表示`
+              : visible
+                ? `解答：${plainAnswer}。タップして隠す`
+                : `空欄の解答を表示、重要度${stars}`
           }
           aria-description={
             visible && answer?.text?.trim() && answer.text !== reserve
@@ -206,6 +208,7 @@ function Blank({
               : undefined
           }
           aria-expanded={visible}
+          aria-disabled={known || undefined}
           onClick={toggle}
           onContextMenu={(event) => {
             if (context.onStudyChange) {
@@ -271,16 +274,21 @@ function Blank({
           className="blank-known"
           aria-label={known ? "この空欄の○を外す" : "この空欄に○を付ける"}
           aria-pressed={known}
-          onClick={() =>
+          onClick={() => {
+            if (!known && open) onToggle();
             context.onStudyChange?.({
               knownBlanks: {
                 ...context.study?.knownBlanks,
                 [segment.id]: !known,
               },
-            })
-          }
+            });
+          }}
         >
-          <span aria-hidden="true">○</span>
+          {known ? (
+            <CircleCheck size={22} aria-hidden="true" />
+          ) : (
+            <Circle size={17} aria-hidden="true" />
+          )}
         </button>
       )}
       <FormatControls text={reserve} id={segment.id} visible={visible} />

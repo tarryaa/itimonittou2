@@ -17,6 +17,7 @@ html[data-theme="classic"] {
   --theme-secondary: var(--muted-ink);
   --theme-accent: var(--accent);
   --theme-accent-text: var(--accent);
+  --ui-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
   color: var(--ink);
   background: #f3f5f8;
 }
@@ -46,9 +47,7 @@ html[data-theme] body {
   color: var(--ink);
   background: var(--soft);
   background-image: none;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans CJK JP",
-    sans-serif;
+  font-family: var(--ui-font);
 }
 html[data-theme] button {
   color: var(--ink);
@@ -251,6 +250,15 @@ html[data-theme] .question {
   box-shadow: none;
   border-bottom: 1px solid var(--rule);
 }
+html[data-theme] .question.is-completed {
+  --paper: color-mix(in srgb, var(--book-surface) 68%, var(--soft));
+  background: var(--paper);
+}
+.question-completed {
+  color: var(--muted-ink);
+  font-size: 11px;
+  white-space: nowrap;
+}
 html[data-theme] .question-meta {
   margin: 0 0 13px;
   gap: 10px;
@@ -310,6 +318,34 @@ html[data-theme] .question-text {
   font-weight: 500;
   letter-spacing: 0.015em;
   overflow-wrap: anywhere;
+}
+html[data-theme] .question.is-completed :is(.question-text, .q-number) {
+  color: color-mix(in srgb, var(--ink) 32%, var(--muted-ink));
+}
+html[data-theme] [data-reading-font="gothic"] :is(.chapter-heading, .question-text, .q-number > b, .question-meta .flag) {
+  font-family: var(--ui-font);
+}
+.reading-font-options {
+  margin: 0 0 16px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+}
+html[data-theme] .reading-font-options label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+html[data-theme] .modal .reading-font-options input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
 }
 html[data-theme] .note {
   background: transparent;

@@ -60,9 +60,9 @@ import ThemePicker from "./ThemePicker";
 import { applyTheme, resolveAccent } from "./theme";
 import AccentPicker from "./AccentPicker";
 import { readingBoundary } from "./reading-position";
-import { StudyDisplayProvider } from "./RevealContext";
+import { StudyDisplayProvider, useStudyDisplay } from "./RevealContext";
 import DisplaySettings from "./DisplaySettings";
-import type { StudyState, RevealSettings } from "./store";
+import type { StudyState, RevealSettings, ReadingFont } from "./store";
 
 const uid = () => crypto.randomUUID();
 function documentPosition(): Position | undefined {
@@ -151,6 +151,18 @@ const QuestionCard = memo(function QuestionCard({
   const q = edit?.question ?? item.source;
   const answers = edit?.answers ?? item.answers;
   const branch = q.kind === "subquestion";
+  const { study } = useStudyDisplay();
+  const visibleNotes = useMemo(
+    () => q.notes.filter((note) => note.kind !== "table_caption" || !item.tables.length),
+    [q.notes, item.tables.length],
+  );
+  const blanks = useMemo(
+    () => [...q.segments, ...visibleNotes.flatMap((note) => note.segments)]
+      .filter((segment) => segment.type === "blank"),
+    [q.segments, visibleNotes],
+  );
+  const completed = blanks.length > 0 &&
+    blanks.every((segment) => study?.knownBlanks[segment.id]);
   const planBlanks = new Map(item.tables.flatMap((table) =>
     [...(table.temple_plans ?? []), ...(table.city_plan?.markers ?? [])].flatMap(({ blank_id, answer_id }) => {
       const segment = q.segments.find((s) =>
@@ -185,7 +197,7 @@ const QuestionCard = memo(function QuestionCard({
     <article
       ref={ref}
       data-qid={q.id}
-      className={`question study-question${branch ? " subquestion" : ""}`}
+      className={`question study-question${branch ? " subquestion" : ""}${completed ? " is-completed" : ""}`}
     >
       <div className="question-meta">
         <span className="q-number">
@@ -206,6 +218,7 @@ const QuestionCard = memo(function QuestionCard({
           </span>
         )}
         {edit && <span className="edited">編集済</span>}
+        {completed && <span className="question-completed">全空欄に○</span>}
         <span className="page-number">p.{item.pageNumber}</span>
         <button
           type="button"
@@ -226,7 +239,7 @@ const QuestionCard = memo(function QuestionCard({
         />
         {q.source_label && <small className="exam-source">（{q.source_label}）</small>}
       </div>
-      {q.notes?.filter((note) => note.kind !== "table_caption" || !item.tables.length).map((note) => (
+      {visibleNotes.map((note) => (
         <div
           className="note"
           key={note.id}
@@ -512,6 +525,7 @@ export default function App() {
     filtered,
     data,
     state?.settings.fontSize,
+    state?.settings.readingFont,
     state?.settings.theme,
     state?.filters,
     state?.edits,
@@ -828,6 +842,7 @@ export default function App() {
     <>
       <main
         className="app-main"
+        data-reading-font={state.settings.readingFont ?? "mixed"}
         style={
           {
             "--study-font": `${state.settings.fontSize}px`,
@@ -897,7 +912,7 @@ export default function App() {
             ref={book}
             items={filtered}
             renderRow={renderRow}
-            layoutKey={`${state.settings.fontSize}:${state.settings.theme ?? "classic"}`}
+            layoutKey={`${state.settings.fontSize}:${state.settings.theme ?? "classic"}:${state.settings.readingFont ?? "mixed"}`}
           />
         </StudyDisplayProvider>
       </main>
@@ -1396,6 +1411,29 @@ export default function App() {
             }}
           />
           <h3>読みやすさ</h3>
+          <fieldset className="reading-font-options">
+            <legend>本文の書体</legend>
+            {([
+              ["mixed", "明朝体＋ゴシック体"],
+              ["gothic", "ゴシック体で統一"],
+            ] as [ReadingFont, string][]).map(([font, label]) => (
+              <label key={font}>
+                <input
+                  type="radio"
+                  name="reading-font"
+                  checked={(state.settings.readingFont ?? "mixed") === font}
+                  onChange={() => {
+                    pending.current = capture();
+                    updateState((s) => ({
+                      ...s,
+                      settings: { ...s.settings, readingFont: font },
+                    }));
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
           <label>
             本文の文字サイズ <b>{state.settings.fontSize}px</b>
             <input

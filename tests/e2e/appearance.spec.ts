@@ -141,6 +141,12 @@ test("accent choice, mistakes and backup survive restart through the relocated s
     name: "設定・データ管理",
     exact: true,
   });
+  const sourceText = first(page).locator(".question-text");
+  await expect(preferences.getByRole("radio", { name: "明朝体＋ゴシック体" })).toBeChecked();
+  const originalFont = await sourceText.evaluate((element) => getComputedStyle(element).fontFamily);
+  await preferences.getByRole("radio", { name: "ゴシック体で統一" }).check();
+  await expect(sourceText).toHaveCSS("font-family", await page.locator("body")
+    .evaluate((element) => getComputedStyle(element).fontFamily));
   await preferences
     .getByRole("radio", { name: "アクア・ライト", exact: true })
     .click();
@@ -158,6 +164,7 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   const backup = JSON.parse(content);
   expect(backup.state.settings.accent).toBe("vermilion");
   expect(backup.state.settings.theme).toBe("aqua-light");
+  expect(backup.state.settings.readingFont).toBe("gothic");
   expect(backup.state.mistakes).toHaveLength(1);
   expect(backup.dataset.questions).toHaveLength(1507);
   await preferences.getByRole("button", { name: "教材の収録状況・要確認事項" }).click();
@@ -166,6 +173,7 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   );
   await close(page);
   await page.reload();
+  await expect(page.locator(".app-main")).toHaveAttribute("data-reading-font", "gothic");
   await expect(page.locator("html")).toHaveAttribute(
     "data-theme",
     "aqua-light",
@@ -177,4 +185,7 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   await expect(
     first(page).getByRole("button", { name: "間違い履歴を開く", exact: true }),
   ).toHaveText("1");
+  const reopened = await settings(page);
+  await reopened.getByRole("radio", { name: "明朝体＋ゴシック体" }).check();
+  await expect(sourceText).toHaveCSS("font-family", originalFont);
 });

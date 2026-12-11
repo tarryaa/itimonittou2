@@ -251,6 +251,9 @@ test("each blank retains its importance and its own remembered circle after rest
     .first()
     .getByRole("button", { name: "この空欄に○を付ける", exact: true })
     .click();
+  await expect(slots.first().locator(".blank")).toHaveAttribute("aria-disabled", "true");
+  await expect(slots.first().locator(".blank-known")).toHaveCSS("color", "rgb(178, 62, 65)");
+  await expect(third).not.toHaveClass(/is-completed/);
   await third
     .getByRole("button", { name: "間違いを1回記録", exact: true })
     .click();
@@ -259,6 +262,7 @@ test("each blank retains its importance and its own remembered circle after rest
     "aria-pressed",
     "true",
   );
+  await expect(slots.first().locator(".blank")).toHaveAttribute("aria-expanded", "true");
   await expect(slots.nth(1).locator(".blank-known")).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -267,9 +271,21 @@ test("each blank retains its importance and its own remembered circle after rest
     "aria-pressed",
     "false",
   );
+  await slots.nth(1).locator(".blank").click({ button: "right" });
+  await expect(slots.nth(1).locator(".blank")).toHaveClass(/force-hidden/);
   await expect(
     third.getByRole("button", { name: "間違い履歴を開く", exact: true }),
   ).toHaveText("1");
+  for (const slot of [slots.nth(1), slots.nth(2)]) {
+    await slot.getByRole("button", { name: "この空欄に○を付ける" }).click();
+  }
+  await expect(third).toHaveClass(/is-completed/);
+  await expect(third.getByText("全空欄に○", { exact: true })).toBeVisible();
+  await expect(third).toBeVisible();
+  await expect(slots.nth(1).locator(".blank")).toHaveAttribute("aria-expanded", "true");
+  await slots.first().getByRole("button", { name: "この空欄の○を外す" }).click();
+  await expect(third).not.toHaveClass(/is-completed/);
+  await expect(slots.first().locator(".blank")).toHaveAttribute("aria-expanded", "false");
 });
 
 test("leaving keyword search restores the question and offset from before searching", async ({
