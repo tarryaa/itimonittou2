@@ -169,6 +169,9 @@ test("a deep question keeps its anchor when the viewport width changes and retur
     const question = document.querySelector<HTMLElement>(`[data-qid="${id}"]`)!;
     scrollBy(0, question.getBoundingClientRect().top - 160);
   }, target.id);
+  await expect.poll(async () =>
+    Math.abs(await card(page, target.id).evaluate((el) => el.getBoundingClientRect().top) - 160),
+  ).toBeLessThan(2);
   const before = await card(page, target.id).evaluate(
     (el) => el.getBoundingClientRect().top,
   );

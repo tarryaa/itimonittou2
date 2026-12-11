@@ -121,28 +121,41 @@ const VirtualBook = memo(
     );
     useLayoutEffect(() => {
       let width = window.innerWidth;
-      const resize = () => {
-        if (!root.current) return;
-        const current = Array.from(
-          root.current.querySelectorAll<HTMLElement>("[data-qid]"),
-        ).find((el) => el.getBoundingClientRect().bottom > readingBoundary());
-        const anchor = current
+      let anchor: Position | undefined;
+      const rememberPosition = () => {
+        if (!root.current || restoring.current || width !== window.innerWidth) return;
+        const boundary = readingBoundary();
+        const current = Array.from(root.current.querySelectorAll<HTMLElement>("[data-qid]"))
+          .find((el) => el.getBoundingClientRect().bottom > boundary);
+        anchor = current
           ? {
               id: current.dataset.qid!,
               offset: current.getBoundingClientRect().top,
             }
           : undefined;
+      };
+      const resize = () => {
+        if (!root.current) return;
         setMargin(root.current.getBoundingClientRect().top + window.scrollY);
         if (width !== window.innerWidth) {
           width = window.innerWidth;
+          // WebKit can reflow the rows before dispatching the resize event.
+          const previous = anchor;
           virtualizer.measure();
-          if (anchor) requestAnimationFrame(() => restoreRef.current?.(anchor));
+          if (previous) restoreRef.current?.(previous);
         }
       };
+      rememberPosition();
       resize();
+      window.addEventListener("scroll", rememberPosition, { passive: true });
+      window.addEventListener("bookpositionchange", rememberPosition);
       window.addEventListener("resize", resize);
-      return () => window.removeEventListener("resize", resize);
-    }, [virtualizer]);
+      return () => {
+        window.removeEventListener("scroll", rememberPosition);
+        window.removeEventListener("bookpositionchange", rememberPosition);
+        window.removeEventListener("resize", resize);
+      };
+    }, [items, virtualizer]);
     useLayoutEffect(() => {
       virtualizer.measure();
     }, [layoutKey, virtualizer]);
