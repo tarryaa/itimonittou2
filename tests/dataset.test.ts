@@ -134,8 +134,10 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p145-c46-q08-s01",
       "jp-kana-001-p146-c46-q15-s01",
     ];
+    const nyosetsu = "jp-kana-001-p155-c49-q08-s02";
     expect(reviewed.questions.map((q) => q.id)).toEqual([
-      ...raw.questions.map((q) => q.id), branch, ako, calligraphy, ...muromachiBranches, ...sengokuBranches,
+      ...raw.questions.map((q) => q.id), branch, ako, calligraphy, ...muromachiBranches,
+      ...sengokuBranches, nyosetsu,
     ]);
     const retired = new Set([
       "jp-kana-001-p068-c20-q13-s01-a02",
@@ -149,6 +151,10 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p140-c44-q15-a02",
       "jp-kana-001-p140-c44-q21-a01",
       "jp-kana-001-p147-c46-q21-a02",
+      "jp-kana-001-p151-c48-q07-s02-a02",
+      "jp-kana-001-p154-c49-q04-s03-a01",
+      "jp-kana-001-p154-c49-q08-a02",
+      "jp-kana-001-p155-c50-q01-a01",
     ]);
     expect(reviewed.answers.map((a) => a.id)).toEqual([
       ...raw.answers.map((a) => a.id).filter((id) => !retired.has(id)),
@@ -163,6 +169,8 @@ describe("diagram ownership and import robustness", () => {
       ...muromachiBranches.map((id) => `${id}-a01`),
       `${muromachiBranches[2]}-a02`,
       ...sengokuBranches.map((id) => `${id}-a01`),
+      `${nyosetsu}-a01`,
+      "jp-kana-001-p151-c48-q06-s01-a02",
     ]);
     expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
     const suffix = "p014-c01-q12";
@@ -422,6 +430,22 @@ describe("diagram ownership and import robustness", () => {
     const map = find("p147-c46-q26").tables[0];
     expect(map.diagram?.panels[0].cells.map((cell) => cell.text)).toEqual(map.rows?.map((row) => row[0]));
     expect(map.rows).toHaveLength(18);
+  });
+  it("reviews the entire shipped edition and restores the last Muromachi pages", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 148)).toHaveLength(122);
+    expect(reviewed.questions.filter((q) => q.review_status !== "photo_compared")).toEqual([]);
+    const rennyo = find("p149-c47-q08-s01");
+    expect(rennyo.pageNumber).toBe(151);
+    expect(rennyo.source.parent_id).toBe(find("p151-c48-q09").id);
+    expect(rennyo.answers[0].text).toBe("吉崎");
+    expect(find("p151-c48-q06-s01").answers.map((answer) => answer.text)).toEqual(["建仁寺", "寿福寺"]);
+    expect(find("p152-c48-q11").answers[0].text).toBe("増鏡");
+    expect(find("p152-c48-q18").answers[0].text).toBe("職原抄");
+    expect(find("p155-c49-q08-s02").source.parent_id).toBe(find("p154-c49-q08").id);
+    expect(questions.at(-1)?.answers[0].text).toBe("御伽草子");
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

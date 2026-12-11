@@ -56,7 +56,7 @@ async function start(page: Page) {
   await page.goto("/");
   await expect(page.locator(".questions")).toHaveAttribute(
     "data-question-count",
-    "1497",
+    "1507",
   );
   await expect(card(page)).toBeAttached();
   await settled(page);
@@ -221,7 +221,7 @@ test("filter retains current anchor; marked questions bypass mistake conditions;
   await modal.getByRole("button", { name: "この条件で表示" }).click();
   await expect(page.locator(".questions")).toHaveAttribute(
     "data-question-count",
-    "1497",
+    "1507",
   );
   await settled(page);
   expect(await page.locator("[data-qid]").count()).toBeLessThanOrEqual(40);
@@ -280,7 +280,7 @@ test("backup downloads all records, invalid restore is rejected, and valid resto
   let body = "";
   for await (const chunk of stream!) body += chunk.toString();
   const parsed = JSON.parse(body);
-  expect(parsed.dataset.questions).toHaveLength(1497);
+  expect(parsed.dataset.questions).toHaveLength(1507);
   expect(parsed.state.mistakes).toHaveLength(1);
   const file = page.getByRole("dialog").locator("input[type=file]").first();
   await file.setInputFiles({
@@ -299,7 +299,7 @@ test("backup downloads all records, invalid restore is rejected, and valid resto
     buffer: Buffer.from(body),
   });
   const preview = page.getByRole("dialog", { name: "バックアップ復元の確認" });
-  await expect(preview).toContainText("1497問 / 1件の間違い記録");
+  await expect(preview).toContainText("1507問 / 1件の間違い記録");
   await preview.getByRole("button", { name: "キャンセル" }).click();
 });
 
