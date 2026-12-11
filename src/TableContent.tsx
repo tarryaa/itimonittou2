@@ -210,11 +210,16 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
                   <span className="source-diagram-arrow" aria-hidden="true">→</span>}
                 <div className="source-diagram-panel" role="group" aria-label={panel.title}>
                   {table.diagram?.layout !== "hierarchy" && table.diagram?.layout !== "territory" &&
-                    <strong>{panel.title}</strong>}
+                    table.diagram?.layout !== "sengoku" && <strong>{panel.title}</strong>}
                   <div className="source-diagram-grid" style={{
                     gridTemplateColumns: `repeat(${panel.columns ?? 4}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${panel.rows ?? 4}, minmax(24px, auto))`,
                   }}>
+                    {table.diagram?.layout === "sengoku" && (
+                      <span className="sengoku-islands" aria-hidden="true">
+                        <span className="honshu" /><span className="shikoku" /><span className="kyushu" />
+                      </span>
+                    )}
                     {panel.cells.map((cell, cellIndex) => (
                       <span
                         key={cellIndex}
@@ -226,7 +231,7 @@ export default function TableContent({ table, all, answers, renderPlanBlank }: P
                           gridRow: `${cell.row} / span ${cell.height ?? 1}`,
                         }}
                       >
-                        {cell.parts
+                        {table.diagram?.layout === "sengoku" ? <span>{cell.text}</span> : cell.parts
                           ? <span>{value(cell, `diagram-${panelIndex}-${cellIndex}`)}</span>
                           : cell.red
                           ? red(cell.text, `diagram-${panelIndex}-${cellIndex}`)

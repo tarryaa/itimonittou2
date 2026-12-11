@@ -128,8 +128,14 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p132-c41-q08-s01",
       "jp-kana-001-p133-c41-q13-s01",
     ];
+    const sengokuBranches = [
+      "jp-kana-001-p146-c46-q11-s03",
+      "jp-kana-001-p147-c46-q23-s01",
+      "jp-kana-001-p145-c46-q08-s01",
+      "jp-kana-001-p146-c46-q15-s01",
+    ];
     expect(reviewed.questions.map((q) => q.id)).toEqual([
-      ...raw.questions.map((q) => q.id), branch, ako, calligraphy, ...muromachiBranches,
+      ...raw.questions.map((q) => q.id), branch, ako, calligraphy, ...muromachiBranches, ...sengokuBranches,
     ]);
     const retired = new Set([
       "jp-kana-001-p068-c20-q13-s01-a02",
@@ -140,6 +146,9 @@ describe("diagram ownership and import robustness", () => {
       "jp-kana-001-p087-c26-q17-a02",
       "jp-kana-001-p092-c28-q13-s02-a01",
       "jp-kana-001-p097-c30-q12-a02",
+      "jp-kana-001-p140-c44-q15-a02",
+      "jp-kana-001-p140-c44-q21-a01",
+      "jp-kana-001-p147-c46-q21-a02",
     ]);
     expect(reviewed.answers.map((a) => a.id)).toEqual([
       ...raw.answers.map((a) => a.id).filter((id) => !retired.has(id)),
@@ -153,6 +162,7 @@ describe("diagram ownership and import robustness", () => {
       `${calligraphy}-a02`,
       ...muromachiBranches.map((id) => `${id}-a01`),
       `${muromachiBranches[2]}-a02`,
+      ...sengokuBranches.map((id) => `${id}-a01`),
     ]);
     expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
     const suffix = "p014-c01-q12";
@@ -397,6 +407,21 @@ describe("diagram ownership and import robustness", () => {
     expect(onin.tables.map((table) => table.page_id)).toEqual([onin.source.page_id, onin.source.page_id]);
     expect(onin.tables[0].rows).toHaveLength(4);
     expect(onin.tables[1].tree?.root.children).toHaveLength(3);
+  });
+  it("keeps the diplomacy chapter on its printed pages and restores the Sengoku map", () => {
+    const reviewed = parseDataset(applyMaterialCorrections(raw));
+    const questions = normalizeDataset(reviewed);
+    const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
+    expect(questions.filter((q) => q.pageNumber >= 136 && q.pageNumber <= 147)).toHaveLength(133);
+    expect(find("p137-c43-q01").pageNumber).toBe(136);
+    expect(find("p137-c43-q08").answers[2].text).toBe("大統暦");
+    const ezo = find("p140-c44-q21");
+    expect(ezo.answers.map((answer) => answer.text)).toEqual(["道南十二館"]);
+    expect(find("p147-c46-q21-s01").source.parent_id).toBe(find("p146-c46-q20").id);
+    expect(find("p147-c46-q21").answers[0].fill_text).toBe("出雲");
+    const map = find("p147-c46-q26").tables[0];
+    expect(map.diagram?.panels[0].cells.map((cell) => cell.text)).toEqual(map.rows?.map((row) => row[0]));
+    expect(map.rows).toHaveLength(18);
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

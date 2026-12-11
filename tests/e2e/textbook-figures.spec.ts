@@ -191,4 +191,12 @@ test("the Kamakura-fu map and Muromachi diagrams reveal their printed red labels
   const genealogy = onin.getByRole("figure", { name: "応仁の乱の家系図" });
   await expect(genealogy.getByText("畠山氏", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const sengoku = await search("p147-c46-q26");
+  const sengokuMap = sengoku.getByRole("figure", { name: "戦国大名のおおよその勢力範囲（16世紀半ば頃）" });
+  await expect(sengokuMap.locator(".source-diagram-cell")).toHaveCount(18);
+  const daimyo = sengoku.getByRole("table").getByRole("row").nth(1).locator(".red-segment");
+  await daimyo.tap();
+  await expect(daimyo.locator("rt")).toHaveText("だてたねむね");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
