@@ -23,7 +23,10 @@ test("the p.37 temple plans reveal the original answers beside their own diagram
   await expect(blankB).toHaveAttribute("aria-expanded", "false");
   await planA.getByRole("button", { name: "この空欄に○を付ける" }).click();
   await page.reload();
-  await expect(blankA).toHaveAttribute("aria-expanded", "false");
+  await expect(blankA).toHaveAttribute("aria-expanded", "true");
+  await expect(blankA).toHaveAccessibleName("解答：飛鳥。○付きのため常時表示");
+  await expect(blankB).toHaveAttribute("aria-expanded", "false");
+  await expect(question).not.toHaveClass(/is-completed/);
   await expect(planA.getByRole("button", { name: "この空欄の○を外す" })).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => innerWidth),
