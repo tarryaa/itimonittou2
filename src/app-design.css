@@ -18,6 +18,10 @@ html[data-theme="classic"] {
   --theme-accent: var(--accent);
   --theme-accent-text: var(--accent);
   --ui-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  --completed-surface: #e7e9ed;
+  --completed-ink: #8c959e;
+  --completed-red: #a88a92;
+  --completed-original-red: var(--red);
   color: var(--ink);
   background: #f3f5f8;
 }
@@ -38,6 +42,9 @@ html[data-theme="aqua-dark"] {
   --accent: #5edce9;
   --muted-ink: #a4bac4;
   --red: #ff9eaa;
+  --completed-surface: #263741;
+  --completed-ink: #96a4ac;
+  --completed-red: #b397a0;
 }
 html[data-theme] {
   color: var(--ink);
@@ -251,8 +258,14 @@ html[data-theme] .question {
   border-bottom: 1px solid var(--rule);
 }
 html[data-theme] .question.is-completed {
-  --paper: color-mix(in srgb, var(--book-surface) 68%, var(--soft));
+  --paper: color-mix(in srgb, var(--book-surface), var(--completed-surface) var(--completed-dimming));
   background: var(--paper);
+}
+html[data-theme] .question.is-completed :is(.question-text, .note, .source-table) {
+  --red: color-mix(in srgb, var(--completed-original-red), var(--completed-red) var(--completed-dimming));
+}
+html[data-theme] .question.is-completed .blank-known {
+  --red: var(--completed-original-red);
 }
 .question-completed {
   color: var(--muted-ink);
@@ -319,8 +332,8 @@ html[data-theme] .question-text {
   letter-spacing: 0.015em;
   overflow-wrap: anywhere;
 }
-html[data-theme] .question.is-completed :is(.question-text, .q-number) {
-  color: color-mix(in srgb, var(--ink) 32%, var(--muted-ink));
+html[data-theme] .question.is-completed :is(.question-text, .q-number, .counter .add-mistake) {
+  color: color-mix(in srgb, var(--ink), var(--completed-ink) var(--completed-dimming));
 }
 html[data-theme] [data-reading-font="gothic"] :is(.chapter-heading, .question-text, .q-number > b, .question-meta .flag) {
   font-family: var(--ui-font);

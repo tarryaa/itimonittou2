@@ -37,6 +37,7 @@ import { hasPhotoReview, isLearningHint, normalizeDataset, parseDataset, validat
 import { applyMaterialCorrections } from "./material-corrections";
 import {
   emptyStudy,
+  DEFAULT_COMPLETED_DIMMING,
   loadAppData,
   saveState,
   saveDataset,
@@ -846,6 +847,7 @@ export default function App() {
         style={
           {
             "--study-font": `${state.settings.fontSize}px`,
+            "--completed-dimming": `${state.settings.completedDimming ?? DEFAULT_COMPLETED_DIMMING}%`,
           } as React.CSSProperties
         }
       >
@@ -1446,6 +1448,26 @@ export default function App() {
                 updateState((s) => ({
                   ...s,
                   settings: { ...s.settings, fontSize: Number(e.target.value) },
+                }));
+              }}
+            />
+          </label>
+          <label>
+            全空欄に○が付いた問題の薄さ
+            <output htmlFor="completed-dimming">{state.settings.completedDimming ?? DEFAULT_COMPLETED_DIMMING}%</output>
+            <input
+              id="completed-dimming"
+              aria-label="全空欄に○が付いた問題の薄さ"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value={state.settings.completedDimming ?? DEFAULT_COMPLETED_DIMMING}
+              onChange={(event) => {
+                const completedDimming = Number(event.currentTarget.value);
+                updateState((s) => ({
+                  ...s,
+                  settings: { ...s.settings, completedDimming },
                 }));
               }}
             />

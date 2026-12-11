@@ -282,6 +282,25 @@ test("each blank retains its importance and its own remembered circle after rest
   await expect(third).toHaveClass(/is-completed/);
   await expect(third.getByText("全空欄に○", { exact: true })).toBeVisible();
   await expect(third).toBeVisible();
+  const background = (question = third) => question.evaluate((element) => {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = getComputedStyle(element).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    return context.getImageData(0, 0, 1, 1).data[0];
+  });
+  const standard = await background();
+  const preferences = await settings(page);
+  const dimming = preferences.getByRole("slider", { name: "全空欄に○が付いた問題の薄さ" });
+  await expect(dimming).toHaveValue("65");
+  await dimming.fill("0");
+  await expect.poll(() => background()).toBe(await background(card(page, secondId)));
+  await dimming.fill("100");
+  await expect.poll(() => background()).toBeLessThan(standard);
+  await close(page);
+  await page.reload();
+  await expect(third).toHaveClass(/is-completed/);
+  await expect(page.locator(".app-main")).toHaveCSS("--completed-dimming", "100%");
   await expect(slots.nth(1).locator(".blank")).toHaveAttribute("aria-expanded", "true");
   await slots.first().getByRole("button", { name: "この空欄の○を外す" }).click();
   await expect(third).not.toHaveClass(/is-completed/);

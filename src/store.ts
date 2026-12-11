@@ -27,6 +27,7 @@ export interface Position {
 }
 export type AppTheme = "classic" | "aqua-dark" | "aqua-light";
 export type ReadingFont = "mixed" | "gothic";
+export const DEFAULT_COMPLETED_DIMMING = 65;
 export type RevealMode = "tap" | "show" | "line";
 export interface RevealSettings {
   red: RevealMode;
@@ -52,6 +53,7 @@ export interface UserState {
   settings: {
     fontSize: number;
     readingFont?: ReadingFont;
+    completedDimming?: number;
     theme?: AppTheme;
     reveal?: RevealSettings;
     accent?: AccentColor;
@@ -639,6 +641,12 @@ export function validateBackup(input: unknown): AppData {
     s.settings.readingFont === undefined ||
       s.settings.readingFont === "mixed" || s.settings.readingFont === "gothic",
     "書体設定が不正です。",
+  );
+  check(
+    s.settings.completedDimming === undefined ||
+      (Number.isInteger(s.settings.completedDimming) &&
+        s.settings.completedDimming >= 0 && s.settings.completedDimming <= 100),
+    "全空欄に○が付いた問題の薄さの設定が不正です。",
   );
   check(
     s.settings.accent === undefined || isAccentColor(s.settings.accent),
