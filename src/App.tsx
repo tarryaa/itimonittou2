@@ -24,6 +24,7 @@ import {
   ChevronRight,
   Bookmark,
   Check,
+  Lock,
   RotateCcw,
 } from "lucide-react";
 import type {
@@ -37,6 +38,7 @@ import { hasPhotoReview, isLearningHint, normalizeDataset, parseDataset, validat
 import { applyMaterialCorrections } from "./material-corrections";
 import {
   emptyStudy,
+  AUTO_SCROLL_SPEEDS,
   DEFAULT_COMPLETED_DIMMING,
   loadAppData,
   saveState,
@@ -64,8 +66,17 @@ import { readingBoundary } from "./reading-position";
 import { StudyDisplayProvider, useStudyDisplay } from "./RevealContext";
 import DisplaySettings from "./DisplaySettings";
 import type { StudyState, RevealSettings, ReadingFont } from "./store";
+import { useAutoScroll } from "./auto-scroll";
 
 const uid = () => crypto.randomUUID();
+const autoScrollLabels = {
+  off: { status: "OFF", action: "自動送り OFF。タップで開始" },
+  on: { status: "ON", action: "自動送り ON。もう一度タップして固定" },
+  locked: {
+    status: "固定",
+    action: "自動送り 固定。画面をタップしても続行。もう一度タップして停止",
+  },
+};
 function documentPosition(): Position | undefined {
   const elements = document.querySelectorAll<HTMLElement>("[data-qid]");
   if (!elements.length) return;
@@ -370,6 +381,7 @@ export default function App() {
   const [current, setCurrent] = useState("");
   const pending = useRef<Position | undefined>(undefined);
   const book = useRef<BookHandle>(null);
+  const autoScrollControls = useRef<HTMLDivElement>(null);
   const editReturn = useRef<Position | undefined>(undefined);
   const filterReturn = useRef<Position | undefined>(undefined);
   const initialized = useRef(false);
@@ -487,6 +499,14 @@ export default function App() {
       state?.study?.hidden,
     ],
   );
+  const autoScrollSpeed = state?.settings.autoScrollSpeed ?? 1;
+  const autoScroll = useAutoScroll({
+    book,
+    controls: autoScrollControls,
+    speed: autoScrollSpeed,
+    suspended: Boolean(panel || importPreview || !filtered.length),
+  });
+  const autoScrollLabel = autoScrollLabels[autoScroll.mode];
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const e of state?.mistakes ?? [])
@@ -535,8 +555,10 @@ export default function App() {
     if (!initialized.current) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
-      clearTimeout(timer);
+      // Continuous scrolling must still advance the page number and save progress.
+      if (timer !== undefined) return;
       timer = setTimeout(() => {
+        timer = undefined;
         const p = capture();
         if (!p) return;
         if (book.current?.isRestoring()) return;
@@ -865,13 +887,40 @@ export default function App() {
             </span>
             <ChevronRight size={16} />
           </button>
-          <span className="reading-count">
+          <div className="reading-count">
             {currentQ ? `p.${currentQ.pageNumber}` : ""}
             <small className="study-status">
               {filtered.length.toLocaleString()} /{" "}
               {questions.length.toLocaleString()} 問
             </small>
-          </span>
+            <div className="auto-scroll-controls" ref={autoScrollControls}>
+              <button
+                type="button"
+                data-mode={autoScroll.mode}
+                aria-label={autoScrollLabel.action}
+                title={autoScrollLabel.action}
+                onClick={autoScroll.cycle}
+                disabled={!filtered.length}
+              >
+                自動送り {autoScrollLabel.status}
+                {autoScroll.mode === "locked" && <Lock size={12} aria-hidden="true" />}
+              </button>
+              <select
+                aria-label="自動送りの速度"
+                value={autoScrollSpeed}
+                onChange={(event) => {
+                  const selectedSpeed = Number(event.currentTarget.value);
+                  const autoScrollSpeed = AUTO_SCROLL_SPEEDS.find((speed) => speed === selectedSpeed);
+                  if (autoScrollSpeed === undefined) return;
+                  updateState((s) => ({ ...s, settings: { ...s.settings, autoScrollSpeed } }));
+                }}
+              >
+                {AUTO_SCROLL_SPEEDS.map((speed) => (
+                  <option key={speed} value={speed}>{speed}×</option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
         <aside className="era-rail" aria-label="現在の時代と章">
           <span>{currentQ?.era}</span>

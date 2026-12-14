@@ -28,6 +28,8 @@ export interface Position {
 export type AppTheme = "classic" | "aqua-dark" | "aqua-light";
 export type ReadingFont = "mixed" | "gothic";
 export const DEFAULT_COMPLETED_DIMMING = 65;
+export const AUTO_SCROLL_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
+export type AutoScrollSpeed = (typeof AUTO_SCROLL_SPEEDS)[number];
 export type RevealMode = "tap" | "show" | "line";
 export interface RevealSettings {
   red: RevealMode;
@@ -54,6 +56,7 @@ export interface UserState {
     fontSize: number;
     readingFont?: ReadingFont;
     completedDimming?: number;
+    autoScrollSpeed?: AutoScrollSpeed;
     theme?: AppTheme;
     reveal?: RevealSettings;
     accent?: AccentColor;
@@ -651,6 +654,11 @@ export function validateBackup(input: unknown): AppData {
   check(
     s.settings.accent === undefined || isAccentColor(s.settings.accent),
     "アクセントカラー設定が不正です。",
+  );
+  check(
+    s.settings.autoScrollSpeed === undefined ||
+      AUTO_SCROLL_SPEEDS.some((speed) => speed === s.settings.autoScrollSpeed),
+    "自動送りの速度設定が不正です。",
   );
   if (s.settings.reveal !== undefined) {
     const reveal = s.settings.reveal;
