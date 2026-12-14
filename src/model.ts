@@ -14,6 +14,7 @@ export interface Segment {
   stars?: number;
   answer_id?: string;
   style?: Style;
+  passageFormatting?: { type: "bold" | "marker"; id: string }[];
   [key: string]: unknown;
 }
 export interface Note {

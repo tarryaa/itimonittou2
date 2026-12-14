@@ -1,4 +1,5 @@
 import type { Answer, Note, Question, Segment, Style } from "./model";
+import { parseMarkup, type EmphasisRange } from "./text-markup";
 
 export type Kind = "赤" | "空" | "書" | "改";
 type Token = {
@@ -11,6 +12,8 @@ type Token = {
 };
 type Part = { segment: Segment; answer?: Answer };
 type Block = { text: string; plain: Map<string, Segment> };
+type Formatting = NonNullable<Segment["passageFormatting"]>;
+const delimiter = (type: EmphasisRange["type"]) => type === "bold" ? "*" : "**";
 
 export const escape = (text: string) => text.replace(/[\\【】]/g, "\\$&");
 export const unescape = (text: string) => text.replace(/\\([\\【】])/g, "$1");
@@ -80,7 +83,14 @@ export function createEditorText(question: Question, answers: Answer[]) {
     const plain = new Map<string, Segment>();
     let text = "";
     let previousRef = "0";
+    let formatting: Formatting = [];
     for (const segment of segments) {
+      const next = segment.passageFormatting ?? [];
+      let common = 0;
+      while (common < formatting.length && formatting[common].id === next[common]?.id) common++;
+      for (const span of formatting.slice(common).reverse()) text += delimiter(span.type);
+      for (const span of next.slice(common)) text += delimiter(span.type);
+      formatting = next;
       const answer = byId.get(segment.answer_id ?? "");
       const special =
         segment.style &&
@@ -111,6 +121,7 @@ export function createEditorText(question: Question, answers: Answer[]) {
         text += escape(segment.text ?? "");
       }
     }
+    for (const span of [...formatting].reverse()) text += delimiter(span.type);
     blocks.set(key, { text, plain });
   }
 
@@ -121,6 +132,35 @@ export type EditorText = ReturnType<typeof createEditorText>;
 
 type DraftBlock = { key: string; text: string; note?: Note };
 
+function formattedCommands(text: string) {
+  const tokens = readCommands(text);
+  const commands = tokens.filter((token) => token.kind);
+  const ranges: EmphasisRange[] = [];
+  // Commands are atomic in the passage. Their own emphasis and ruby are parsed separately.
+  parseMarkup(tokens.map((token) => token.kind
+    ? "あ".repeat(token.end - token.start)
+    : text.slice(token.start, token.end)).join(""), ranges);
+  const spans = ranges.filter((span) => commands.some((token) =>
+    token.start > span.start && token.end < span.end));
+  const boundaries = spans.flatMap((span) => {
+    const size = delimiter(span.type).length;
+    return [[span.start, span.start + size], [span.end - size, span.end]];
+  }).sort((left, right) => left[0] - right[0]);
+  const fragments = tokens.flatMap((token) => {
+    if (token.kind) return [token];
+    const result: Token[] = [];
+    let start = token.start;
+    for (const [open, close] of boundaries) {
+      if (open < token.start || close > token.end) continue;
+      if (open > start) result.push({ start, end: open, text: unescape(text.slice(start, open)) });
+      start = close;
+    }
+    if (start < token.end) result.push({ start, end: token.end, text: unescape(text.slice(start, token.end)) });
+    return result;
+  });
+  return { fragments, spans };
+}
+
 export function compileEditorText(
   source: EditorText,
   blocks: DraftBlock[],
@@ -130,8 +170,10 @@ export function compileEditorText(
 ) {
   const used = new Set<number>();
   const parsedAnswers: Answer[] = [];
+  const usedFormatting = new Set<string>();
   const parsedBlocks = blocks.map(({ key, text, note }) => {
-    const tokens = readCommands(text);
+    const { fragments: tokens, spans } = formattedCommands(text);
+    const spanIds = new Map<EmphasisRange, string>();
     const original = source.blocks.get(key);
     const claimed = new Set<string>();
     let prior = "0";
@@ -146,6 +188,18 @@ export function compileEditorText(
       if (match) {
         claimed.add(match.id);
         exact.set(token, match);
+      }
+    }
+    for (const span of spans) {
+      const candidates = tokens.filter((token) => token.start > span.start && token.end < span.end);
+      for (const token of candidates) {
+        const previous = token.ref === undefined ? exact.get(token) : source.references.get(token.ref)?.segment;
+        const index = spans.filter((outer) => token.start > outer.start && token.end < outer.end).indexOf(span);
+        const format = previous?.passageFormatting?.[index];
+        if (format?.type !== span.type || usedFormatting.has(format.id)) continue;
+        spanIds.set(span, format.id);
+        usedFormatting.add(format.id);
+        break;
       }
     }
     for (const token of tokens) {
@@ -174,6 +228,18 @@ export function compileEditorText(
       }
       const id = base?.id ?? uid(token.kind === "空" ? "b" : "s");
       const style = base?.style ?? (note ? { size: "small" } : undefined);
+      const passageFormatting = spans.filter((span) => token.start > span.start && token.end < span.end)
+        .map((span) => {
+          let formatId = spanIds.get(span);
+          if (!formatId) {
+            formatId = uid("format");
+            spanIds.set(span, formatId);
+            usedFormatting.add(formatId);
+          }
+          return { type: span.type, id: formatId };
+        });
+      const formatting = passageFormatting.length || base?.passageFormatting
+        ? { passageFormatting: passageFormatting.length ? passageFormatting : undefined } : {};
       if (token.kind === "空") {
         const old = part?.answer;
         const oldFill = old?.fill_text ?? old?.text;
@@ -206,12 +272,14 @@ export function compileEditorText(
           stars: token.stars ?? base?.stars ?? 0,
           answer_id: answer.id,
           style: base?.type === "blank" ? style : { ...style, box: true },
+          ...formatting,
         });
       } else if (token.kind === "改") {
         segments.push({
           ...base,
           id,
           type: base?.type === "break" ? "break" : "line_break",
+          ...formatting,
         });
       } else {
         const type =
@@ -235,6 +303,7 @@ export function compileEditorText(
             stars: undefined,
           }),
           style: sameType ? base?.style : textStyle(style, token.kind),
+          ...formatting,
         });
       }
     }

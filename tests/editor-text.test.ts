@@ -93,3 +93,26 @@ it("rejects incomplete and duplicate commands, and reads escaped punctuation", (
   blocks[0].text = body + command("赤", "【追記】\\*");
   expect(compile().parsedBlocks[0].at(-1)?.text).toBe("【追記】\\*");
 });
+
+it("applies emphasis across command boundaries while preserving answers and revisitable markup", () => {
+  const question = data.questions[0];
+  const { blocks, compile, answers } = setup(question);
+  blocks[0].text = '***前【赤:**内側**】【空1★1:700】後***';
+  const result = compile();
+  const segments = result.parsedBlocks[0];
+  expect(segments.map((segment) => segment.type)).toEqual(["text", "red_text", "blank", "text"]);
+  expect(segments.map((segment) => segment.text)).toEqual(["前", "**内側**", undefined, "後"]);
+  const formatting = segments[0].passageFormatting;
+  expect(formatting?.map((entry) => entry.type)).toEqual(["marker", "bold"]);
+  for (const segment of segments) expect(segment.passageFormatting).toEqual(formatting);
+  expect(result.answers).toEqual(answers);
+
+  const edited = { ...question, segments };
+  const reopened = createEditorText(edited, result.answers);
+  const text = reopened.blocks.get(question.id)!.text;
+  expect(text.startsWith("***前")).toBe(true);
+  expect(text.endsWith("後***")).toBe(true);
+  const compiledAgain = compileEditorText(reopened, [{ key: question.id, text: `先頭${text}` }], edited, (kind) => `added-${kind}`);
+  expect(compiledAgain.parsedBlocks[0].find((segment) => segment.type === "blank")?.passageFormatting)
+    .toEqual(formatting);
+});

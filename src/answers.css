@@ -246,23 +246,6 @@ html body .blank.inline-answer .text-marker {
   color: inherit;
 }
 
-.format-controls {
-  display: inline-flex;
-  gap: 0.2em;
-  padding-inline: 0.2em;
-  vertical-align: baseline;
-  font-size: 11px;
-  white-space: nowrap;
-}
-.format-controls mark.inline-marker {
-  display: inline-block;
-  padding: 0.15em 0.3em;
-  line-height: 1.7;
-  border: 1px solid var(--rule, #d8dde5);
-  border-radius: 3px;
-  color: var(--ink, inherit);
-}
-
 /* Some browsers paint ruby annotations outside the inline opacity group. */
 html body .blank.inline-answer:not(.is-revealed) .blank-reserve {
   visibility: hidden;

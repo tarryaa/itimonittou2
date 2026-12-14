@@ -1228,12 +1228,19 @@ export default function App() {
           answers={activeAnswers}
           original={selected.source}
           originalAnswers={selected.answers}
+          markerChoices={state.study?.markerColors ?? {}}
           onClose={restoreEditorPosition}
-          onSave={(question, answers) => {
+          onSave={(question, answers, markerChanges) => {
             pending.current = editReturn.current;
             updateState((s) => ({
               ...s,
               edits: { ...s.edits, [target]: { question, answers } },
+              ...(Object.keys(markerChanges).length > 0 && {
+                study: {
+                  ...emptyStudy(), ...s.study,
+                  markerColors: { ...s.study?.markerColors, ...markerChanges },
+                },
+              }),
             }));
             restoreEditorPosition();
             setToast("変更を保存しました");

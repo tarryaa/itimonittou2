@@ -132,6 +132,9 @@ export function parseDataset(input: unknown): Dataset {
         id(s.type) &&
         (s.text === undefined || typeof s.text === "string") &&
         (s.style === undefined || record(s.style)) &&
+        (s.passageFormatting === undefined ||
+          (Array.isArray(s.passageFormatting) && s.passageFormatting.every((format) =>
+            record(format) && id(format.id) && (format.type === "bold" || format.type === "marker")))) &&
         (s.type !== "blank" || id(s.answer_id)) &&
         (s.stars === undefined || stars(s.stars)),
     );

@@ -360,6 +360,8 @@ test("saving or cancelling editing restores the reading anchor and renders inlin
   await text.fill(
     `*太字* **マーカー** {大化|たいか} ${await text.inputValue()}`,
   );
+  await editor.getByText("ふりがな・プレビュー・マーカーの色", { exact: true }).first().click();
+  await editor.getByRole("combobox", { name: "問題文のマーカー1の色（マーカー）" }).selectOption("blue");
   await editor.getByRole("button", { name: "変更を保存", exact: true }).click();
   await settled(page);
   await sameAnchor(third, before);
@@ -367,16 +369,9 @@ test("saving or cancelling editing restores the reading anchor and renders inlin
     "太字",
   );
   await expect(third.locator(".question-text rt").filter({ hasText: /^たいか$/ })).toHaveText("たいか");
-  const marker = third.getByRole("button", {
-    name: "マーカー1の色を変更",
-    exact: true,
-  });
-  await marker.click();
-  await page
-    .getByRole("dialog", { name: "マーカーの色", exact: true })
-    .getByRole("button", { name: "青のマーカー", exact: true })
-    .click();
+  const marker = third.locator("mark.inline-marker");
   await expect(marker).toHaveClass(/marker-blue/);
+  await expect(third.getByRole("button", { name: /マーカー.*色を変更/ })).toHaveCount(0);
   await third
     .getByRole("button", { name: "問題の編集とタグ", exact: true })
     .click();
@@ -393,9 +388,7 @@ test("saving or cancelling editing restores the reading anchor and renders inlin
   await sameAnchor(third, before);
   await page.reload();
   await expect(third.locator(".question-text rt").filter({ hasText: /^たいか$/ })).toHaveText("たいか");
-  await expect(
-    third.getByRole("button", { name: "マーカー1の色を変更", exact: true }),
-  ).toHaveClass(/marker-blue/);
+  await expect(marker).toHaveClass(/marker-blue/);
 });
 
 test("both hiding levels collapse the question while retaining exact mistake events and recovery", async ({

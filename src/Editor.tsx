@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import Sheet from "./Sheet";
-import TextMarkup from "./TextMarkup";
+import TextMarkup, { markerColorNames, PassageFormatting } from "./TextMarkup";
+import { markerColors, markupPlainText, parseMarkup, type MarkupNode } from "./text-markup";
 import {
   command,
   compileEditorText,
@@ -20,7 +21,8 @@ type Props = {
   answers: Answer[];
   original: Question;
   originalAnswers: Answer[];
-  onSave: (question: Question, answers: Answer[]) => void;
+  markerChoices: Record<string, string>;
+  onSave: (question: Question, answers: Answer[], markerChanges: Record<string, string>) => void;
   onClose: () => void;
 };
 
@@ -37,11 +39,40 @@ function originalText(segments: Segment[], answers: Answer[]) {
     .join("");
 }
 
+function markerOptions(segments: Segment[], answers: Answer[]) {
+  const options = new Map<string, { key: string; text: string }>();
+  const label = (text: string) => text.length > 24 ? `${text.slice(0, 24)}…` : text;
+  for (const segment of segments) {
+    const answer = answers.find((answer) => answer.id === segment.answer_id);
+    const text = answer?.fill_text ?? answer?.text ?? segment.text ?? "";
+    for (const format of segment.passageFormatting ?? []) {
+      if (format.type !== "marker") continue;
+      const key = `${format.id}:0`;
+      const previous = options.get(key);
+      options.set(key, { key, text: label((previous?.text ?? "") + markupPlainText(text)) });
+    }
+    function visit(nodes: MarkupNode[]) {
+      for (const node of nodes) {
+        if (node.type === "marker") {
+          const key = `${segment.id}:${node.index}`;
+          const content = (parts: MarkupNode[]): string => parts.map((part) =>
+            part.type === "text" || part.type === "ruby" ? part.text : content(part.children)).join("");
+          options.set(key, { key, text: label(content(node.children)) });
+        }
+        if (node.type === "marker" || node.type === "bold") visit(node.children);
+      }
+    }
+    visit(parseMarkup(text));
+  }
+  return [...options.values()];
+}
+
 export default function Editor({
   question,
   answers,
   original,
   originalAnswers,
+  markerChoices,
   onSave,
   onClose,
 }: Props) {
@@ -59,6 +90,9 @@ export default function Editor({
   const [readings, setReadings] = useState<Record<string, string>>({});
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const [fullAnswers, setFullAnswers] = useState<Record<number, string>>({});
+  const [markerChanges, setMarkerChanges] = useState<Record<string, string>>({});
+  const [draftId] = useState(() => crypto.randomUUID());
+  const colors = { ...markerChoices, ...markerChanges };
   const uid = (kind: string) => `${question.id}-${kind}-${crypto.randomUUID()}`;
   const blocks = useMemo(
     () => [
@@ -72,20 +106,18 @@ export default function Editor({
     [fields, notes, source.body],
   );
 
-  const preview = useMemo(() => {
+  const compile = () => {
     let index = 0;
+    return compileEditorText(source, blocks, question,
+      (kind) => `${question.id}-${kind}-${draftId}-${index++}`, fullAnswers);
+  };
+  const preview = useMemo(() => {
     try {
-      return compileEditorText(
-        source,
-        blocks,
-        question,
-        () => `preview-${index++}`,
-        fullAnswers,
-      );
+      return compile();
     } catch {
       return undefined;
     }
-  }, [source, blocks, question, fullAnswers]);
+  }, [source, blocks, question, draftId, fullAnswers]);
 
   function setText(id: string, text: string) {
     setFields((current) => ({ ...current, [id]: text }));
@@ -147,7 +179,16 @@ export default function Editor({
       action === "赤" ||
       action === "書" ||
       action === "plain";
-    if (convert && selected) {
+    const emphasis = action === "bold" || action === "marker";
+    if (emphasis && start !== end) {
+      for (const token of tokens) {
+        if (!token.kind || start >= token.end || end <= token.start) continue;
+        const bodyStart = token.start + text.slice(token.start, token.end).search(/[:：]/) + 1;
+        if (start >= bodyStart && end <= token.end - 1) continue;
+        start = Math.min(start, token.start);
+        end = Math.max(end, token.end);
+      }
+    } else if (convert && selected) {
       start = selected.start;
       end = selected.end;
     } else if (
@@ -195,13 +236,9 @@ export default function Editor({
         );
         return;
       }
-      replacement = escape(
-        action === "ruby"
-          ? `{${value}|${reading}}`
-          : action === "bold"
-            ? `*${value}*`
-            : `**${value}**`,
-      );
+      const raw = text.slice(start, end);
+      replacement = action === "ruby" ? escape(`{${value}|${reading}}`)
+        : action === "bold" ? `*${raw}*` : `**${raw}**`;
     }
     setText(id, text.slice(0, start) + replacement + text.slice(end));
     focusField(id, caret ?? start, caret ?? start + replacement.length);
@@ -228,13 +265,7 @@ export default function Editor({
 
   function save() {
     try {
-      const { parsedBlocks, answers: nextAnswers } = compileEditorText(
-        source,
-        blocks,
-        question,
-        uid,
-        fullAnswers,
-      );
+      const { parsedBlocks, answers: nextAnswers } = compile();
       if (!parsedBlocks[0].length || !fields[source.body]?.trim()) {
         setError("問題文を入力してください。");
         return;
@@ -251,6 +282,9 @@ export default function Editor({
           answer_ids: nextAnswers.map((answer) => answer.id),
         },
         nextAnswers,
+        Object.fromEntries(parsedBlocks.flatMap((segments) => markerOptions(segments, nextAnswers))
+          .filter(({ key }) => Object.hasOwn(markerChanges, key))
+          .map(({ key }) => [key, markerChanges[key]])),
       );
     } catch (problem) {
       setError((problem as Error).message);
@@ -263,6 +297,7 @@ export default function Editor({
   }
 
   function renderBlock(id: string, label: string, rows: number, index: number) {
+    const markers = preview ? markerOptions(preview.parsedBlocks[index], preview.answers) : [];
     return (
       <>
         <label className="editor-text-label">
@@ -302,7 +337,7 @@ export default function Editor({
           ))}
         </div>
         <details className="editor-inline-options">
-          <summary>ふりがな・プレビュー</summary>
+          <summary>ふりがな・プレビュー・マーカーの色</summary>
           <div className="ruby-tools">
             <label>
               ふりがな
@@ -331,27 +366,29 @@ export default function Editor({
                   (answer) => answer.id === segment.answer_id,
                 );
                 return (
-                  <span
+                  <PassageFormatting
                     key={segment.id}
-                    className={
-                      segment.type === "blank"
-                        ? "editor-preview-blank"
-                        : isRed(segment)
-                          ? "editor-preview-red"
-                          : undefined
-                    }
+                    formatting={segment.passageFormatting}
+                    colors={colors}
                   >
-                    <TextMarkup
-                      text={
-                        answer
-                          ? (answer.fill_text ?? answer.text)
-                          : (segment.text ?? "")
+                    <span
+                      className={
+                        segment.type === "blank"
+                          ? "editor-preview-blank"
+                          : isRed(segment)
+                            ? "editor-preview-red"
+                            : undefined
                       }
-                      segmentId={segment.id}
-                      autoReadings={Boolean(answer) || isRed(segment)}
-                    />
-                    {answer && <small>★{segment.stars ?? 0}</small>}
-                  </span>
+                    >
+                      <TextMarkup
+                        text={answer ? (answer.fill_text ?? answer.text) : (segment.text ?? "")}
+                        segmentId={segment.id}
+                        markerColors={colors}
+                        autoReadings={Boolean(answer) || isRed(segment)}
+                      />
+                      {answer && <small>★{segment.stars ?? 0}</small>}
+                    </span>
+                  </PassageFormatting>
                 );
               })}
             </div>
@@ -360,6 +397,18 @@ export default function Editor({
               記号と空欄の解答を入力するとプレビューを表示します。
             </p>
           )}
+          {markers.map(({ key, text }, number) => (
+            <label className="editor-marker-color" key={key}>
+              {label}のマーカー{number + 1}の色{`（${text}）`}
+              <select value={colors[key] ?? "yellow"} onChange={(event) => {
+                const color = event.currentTarget.value;
+                setMarkerChanges((current) => ({ ...current, [key]: color }));
+                setDirty(true);
+              }}>
+                {markerColors.map((color) => <option key={color} value={color}>{markerColorNames[color]}</option>)}
+              </select>
+            </label>
+          ))}
         </details>
       </>
     );
@@ -405,6 +454,7 @@ export default function Editor({
           <p>
             <code>*太字*</code>、<code>**マーカー**</code>、
             <code>{"{漢字|かんじ}"}</code>も使えます。
+            太字とマーカーは <code>**前の文【赤:用語】【空★2:解答】後の文**</code> のように、赤字や空欄をまとめて囲めます。
           </p>
         </details>
       </div>

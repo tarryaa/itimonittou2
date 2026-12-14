@@ -13,15 +13,16 @@ export const markerColors = [
   "orange",
 ] as const;
 export type MarkerColor = (typeof markerColors)[number];
+export type EmphasisRange = { type: "bold" | "marker"; start: number; end: number };
 
 function escapedText(value: string): string {
   return value.replace(/\\([*{}|\\])/g, "$1");
 }
 
 /** This is a small text format, never HTML. Unclosed punctuation stays literal. */
-export function parseMarkup(source: string): MarkupNode[] {
+export function parseMarkup(source: string, ranges?: EmphasisRange[]): MarkupNode[] {
   let markerIndex = 0;
-  function parse(value: string, depth: number): MarkupNode[] {
+  function parse(value: string, depth: number, offsetInSource = 0): MarkupNode[] {
     if (depth > 8) return [{ type: "text", text: escapedText(value) }];
     const nodes: MarkupNode[] = [];
     let plain = "";
@@ -93,17 +94,22 @@ export function parseMarkup(source: string): MarkupNode[] {
         const end = closing(delimiter, start);
         if (end > start) {
           flush();
+          ranges?.push({
+            type: delimiter === "**" ? "marker" : "bold",
+            start: offsetInSource + index,
+            end: offsetInSource + end + delimiter.length,
+          });
           if (delimiter === "**") {
             const nextMarker = markerIndex++;
             nodes.push({
               type: "marker",
               index: nextMarker,
-              children: parse(value.slice(start, end), depth + 1),
+              children: parse(value.slice(start, end), depth + 1, offsetInSource + start),
             });
           } else
             nodes.push({
               type: "bold",
-              children: parse(value.slice(start, end), depth + 1),
+              children: parse(value.slice(start, end), depth + 1, offsetInSource + start),
             });
           index = end + delimiter.length;
           continue;
