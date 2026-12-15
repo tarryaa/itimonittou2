@@ -14,6 +14,7 @@ import {
   type Kind,
 } from "./editor-text";
 import type { Answer, Note, Question, Segment } from "./model";
+import { SupplementalImageEditor } from "./SupplementalImages";
 import "./editor-text.css";
 
 type Props = {
@@ -22,7 +23,7 @@ type Props = {
   original: Question;
   originalAnswers: Answer[];
   markerChoices: Record<string, string>;
-  onSave: (question: Question, answers: Answer[], markerChanges: Record<string, string>) => void;
+  onSave: (question: Question, answers: Answer[], markerChanges: Record<string, string>) => Promise<void>;
   onClose: () => void;
 };
 
@@ -83,6 +84,9 @@ export default function Editor({
     ),
   );
   const [notes, setNotes] = useState(question.notes);
+  const [images, setImages] = useState(question.supplementalImages ?? []);
+  const [imageLoading, setImageLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [importance, setImportance] = useState(question.importance_stars);
   const [error, setError] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -263,14 +267,17 @@ export default function Editor({
     );
   }
 
-  function save() {
+  async function save() {
+    if (saving || imageLoading) return;
+    setError("");
+    setSaving(true);
     try {
       const { parsedBlocks, answers: nextAnswers } = compile();
       if (!parsedBlocks[0].length || !fields[source.body]?.trim()) {
         setError("問題文を入力してください。");
         return;
       }
-      onSave(
+      await onSave(
         {
           ...question,
           importance_stars: importance,
@@ -279,6 +286,7 @@ export default function Editor({
             ...note,
             segments: parsedBlocks[index + 1],
           })),
+          ...(images.length || question.supplementalImages ? { supplementalImages: images } : {}),
           answer_ids: nextAnswers.map((answer) => answer.id),
         },
         nextAnswers,
@@ -288,11 +296,14 @@ export default function Editor({
       );
     } catch (problem) {
       setError((problem as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
   function close() {
-    if (!dirty || window.confirm("未保存の編集を破棄して閉じますか？"))
+    if (saving) return;
+    if ((!dirty && !imageLoading) || window.confirm("未保存の編集を破棄して閉じますか？"))
       onClose();
   }
 
@@ -420,6 +431,7 @@ export default function Editor({
       className="editor continuous-editor"
       onClose={close}
       closeLabel="編集を閉じる"
+      bodyInert={saving}
       footer={
         <>
           {error && (
@@ -427,11 +439,11 @@ export default function Editor({
               {error}
             </p>
           )}
-          <button type="button" onClick={close}>
+          <button type="button" onClick={close} disabled={saving}>
             キャンセル
           </button>
-          <button type="button" className="primary" onClick={save}>
-            変更を保存
+          <button type="button" className="primary" onClick={save} disabled={imageLoading || saving}>
+            {saving ? "保存中…" : "変更を保存"}
           </button>
         </>
       }
@@ -459,6 +471,14 @@ export default function Editor({
         </details>
       </div>
       {renderBlock(source.body, "問題文", 4, 0)}
+      <SupplementalImageEditor
+        images={images}
+        onLoading={setImageLoading}
+        onChange={(update) => {
+          setImages(update);
+          setDirty(true);
+        }}
+      />
       {notes.length > 0 && (
         <div className="editor-note-list">
           {notes.map((note, index) => (

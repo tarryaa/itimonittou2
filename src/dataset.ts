@@ -7,6 +7,7 @@ import type {
   Segment,
   StudyQuestion,
 } from "./model";
+import { isSupplementalImage } from "./supplemental-image";
 
 export interface ValidationResult {
   errors: string[];
@@ -158,6 +159,11 @@ export function parseDataset(input: unknown): Dataset {
       throw new Error(
         `問題の構造または★の値が不正です: ${record(q) ? q.id : "不明"}`,
       );
+    const images = q.supplementalImages;
+    if (images !== undefined && (!Array.isArray(images) ||
+        !images.every(isSupplementalImage) ||
+        new Set(images.map((image) => image.id)).size !== images.length))
+      throw new Error(`補助画像の形式が不正です: ${q.id}`);
   }
   for (const a of input.answers as unknown[])
     if (

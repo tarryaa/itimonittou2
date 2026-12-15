@@ -37,6 +37,15 @@ export interface Answer {
   style?: Style;
   [key: string]: unknown;
 }
+export interface SupplementalImage {
+  id: string;
+  title: string;
+  src: string;
+  pixelWidth: number;
+  pixelHeight: number;
+  width: number;
+  crop: { top: number; right: number; bottom: number; left: number };
+}
 export interface Question {
   id: string;
   page_id: string;
@@ -49,6 +58,7 @@ export interface Question {
   order?: number;
   segments: Segment[];
   notes: Note[];
+  supplementalImages?: SupplementalImage[];
   answer_ids: string[];
   source_label?: string;
   [key: string]: unknown;

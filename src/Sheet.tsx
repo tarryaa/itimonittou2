@@ -8,6 +8,7 @@ type Props = {
   className?: string;
   closeLabel?: string;
   footer?: ReactNode;
+  bodyInert?: boolean;
 };
 
 export default function Sheet({
@@ -17,6 +18,7 @@ export default function Sheet({
   className = "",
   closeLabel = "閉じる",
   footer,
+  bodyInert,
 }: Props) {
   const back = useRef<HTMLDivElement>(null);
   const closeAction = useRef(onClose);
@@ -57,7 +59,7 @@ export default function Sheet({
         dialog.querySelectorAll<HTMLElement>(
           'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, a[href], [tabindex="0"]',
         ),
-      ).filter((el) => el.tabIndex >= 0 && el.getClientRects().length);
+      ).filter((el) => el.tabIndex >= 0 && el.getClientRects().length && !el.closest("[inert]"));
       // Import validation can raise a dismissible alert while this sheet is open.
       const dismiss = document.querySelector<HTMLElement>(
         ".error-banner button",
@@ -115,7 +117,7 @@ export default function Sheet({
             <X size={20} />
           </button>
         </header>
-        <div className="modal-body">{children}</div>
+        <div className="modal-body" inert={bodyInert}>{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </section>
     </div>

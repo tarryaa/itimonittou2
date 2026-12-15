@@ -84,6 +84,7 @@ export const EMERGENCY_SLICE_KEYS: Record<StateSlice, string> = {
 const stateSlices: StateSlice[] = ["edits", "learning", "preferences"];
 export interface SaveOptions {
   changed: StateSlice[];
+  discardFailedWrite?: boolean;
 }
 
 function readJournal(key: string): string | undefined {
@@ -391,7 +392,13 @@ export function saveState(
       ? readJournal(EMERGENCY_JOURNAL_KEY)
       : undefined;
   return enqueue(async () => {
-    await putSlices(await database(), values);
+    try {
+      await putSlices(await database(), values);
+    } catch (error) {
+      if (options?.discardFailedWrite)
+        for (const { slice, written } of journals) clearJournal(EMERGENCY_SLICE_KEYS[slice], written);
+      throw error;
+    }
     for (const { slice, previous, written } of journals)
       clearJournal(EMERGENCY_SLICE_KEYS[slice], written ?? previous);
     // A committed complete state supersedes any pending copy from the old app.

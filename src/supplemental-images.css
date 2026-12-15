@@ -1,0 +1,73 @@
+.supplemental-image-crop {
+  position: relative;
+  overflow: hidden;
+}
+
+.supplemental-image-crop img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  max-height: none;
+}
+
+.supplemental-figure .supplemental-image-crop {
+  margin: 4px 0 10px;
+}
+
+html[data-theme] .supplemental-figure summary {
+  min-height: 44px;
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.supplemental-image-editor {
+  margin: 16px 0;
+}
+
+.supplemental-image-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.supplemental-image-fields legend {
+  padding-inline: 4px;
+  font-weight: 650;
+}
+
+.supplemental-image-preview {
+  display: grid;
+  place-items: center;
+  height: clamp(140px, 28dvh, 250px);
+  container-type: size;
+  background: var(--soft);
+}
+
+html[data-theme] .continuous-editor .supplemental-range {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin: 0;
+}
+
+html[data-theme] .continuous-editor .supplemental-range input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.supplemental-crop-controls {
+  display: grid;
+  gap: 8px;
+}
+
+.supplemental-crop-controls button,
+.supplemental-image-fields > button {
+  justify-self: start;
+}

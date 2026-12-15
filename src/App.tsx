@@ -67,6 +67,7 @@ import { StudyDisplayProvider, useStudyDisplay } from "./RevealContext";
 import DisplaySettings from "./DisplaySettings";
 import type { StudyState, RevealSettings, ReadingFont } from "./store";
 import { useAutoScroll } from "./auto-scroll";
+import { SupplementalFigure } from "./SupplementalImages";
 
 const uid = () => crypto.randomUUID();
 const autoScrollLabels = {
@@ -275,6 +276,9 @@ const QuestionCard = memo(function QuestionCard({
           </span>
         </div>
       ))}
+      {q.supplementalImages?.map((image, index) => (
+        <SupplementalFigure key={image.id} image={image} number={index + 1} />
+      ))}
       {item.tables.map((t) => (
         <TableContent
           key={t.id}
@@ -465,7 +469,7 @@ export default function App() {
           ...stateRef.current,
           position: documentPosition() ?? stateRef.current.position,
         };
-        void saveState(stateRef.current).catch((e) =>
+        void saveState(stateRef.current, { changed: ["preferences"] }).catch((e) =>
           setError(`保存できませんでした: ${e}`),
         );
       }
@@ -1279,18 +1283,30 @@ export default function App() {
           originalAnswers={selected.answers}
           markerChoices={state.study?.markerColors ?? {}}
           onClose={restoreEditorPosition}
-          onSave={(question, answers, markerChanges) => {
-            pending.current = editReturn.current;
-            updateState((s) => ({
+          onSave={async (question, answers, markerChanges) => {
+            const hasMarkerChanges = Object.keys(markerChanges).length > 0;
+            const applyEdit = (s: UserState): UserState => ({
               ...s,
               edits: { ...s.edits, [target]: { question, answers } },
-              ...(Object.keys(markerChanges).length > 0 && {
+              ...(hasMarkerChanges && {
                 study: {
                   ...emptyStudy(), ...s.study,
                   markerColors: { ...s.study?.markerColors, ...markerChanges },
                 },
               }),
-            }));
+            });
+            try {
+              await saveState(applyEdit(stateRef.current!), {
+                changed: hasMarkerChanges ? ["edits", "learning"] : ["edits"],
+                discardFailedWrite: true,
+              });
+            } catch (error) {
+              throw new Error(`編集を保存できませんでした。${error}`);
+            }
+            pending.current = editReturn.current;
+            const saved = applyEdit(stateRef.current!);
+            stateRef.current = saved;
+            setState(saved);
             restoreEditorPosition();
             setToast("変更を保存しました");
           }}
