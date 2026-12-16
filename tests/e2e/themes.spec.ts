@@ -166,8 +166,7 @@ test("theme, font setting, mistake history and the deep reading anchor survive r
     .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "aqua-dark");
   const slider = modal.getByRole("slider", { name: /^本文の文字サイズ/ });
-  await slider.focus();
-  await slider.press("ArrowRight");
+  await slider.fill("18");
   await expect(slider).toHaveValue("18");
   await expect(
     modal.getByRole("radio", { name: "アクア・ダーク", exact: true }),
