@@ -892,11 +892,13 @@ export default function App() {
             <ChevronRight size={16} />
           </button>
           <div className="reading-count">
-            {currentQ ? `p.${currentQ.pageNumber}` : ""}
-            <small className="study-status">
-              {filtered.length.toLocaleString()} /{" "}
-              {questions.length.toLocaleString()} 問
-            </small>
+            <div className="reading-progress">
+              {currentQ && <span>p.{currentQ.pageNumber}</span>}
+              <small className="study-status">
+                {filtered.length.toLocaleString()} /{" "}
+                {questions.length.toLocaleString()} 問
+              </small>
+            </div>
             <div className="auto-scroll-controls" ref={autoScrollControls}>
               <button
                 type="button"

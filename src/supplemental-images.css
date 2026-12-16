@@ -14,7 +14,7 @@
   margin: 4px 0 10px;
 }
 
-html[data-theme] .supplemental-figure summary {
+html[data-theme] .source-table.supplemental-figure summary {
   min-height: 44px;
   padding-top: 10px;
   overflow-wrap: anywhere;

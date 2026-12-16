@@ -22,7 +22,7 @@ html body .blank.inline-answer {
   min-width: 2.7em;
   min-height: 1.65em;
   padding: 0 0.32em;
-  margin: 2px 0.1em;
+  margin: 1px 0.1em;
   border: 1px solid transparent;
   border-radius: 0.28em;
   background: transparent;
@@ -172,8 +172,8 @@ html body .blank.inline-answer.bulk-visible .blank-stars {
 .blank-wrap {
   align-items: baseline;
   gap: 0;
-  padding-top: 0.28em;
-  padding-bottom: 0.28em;
+  padding-top: 0.2em;
+  padding-bottom: 0.08em;
 }
 .blank-slot {
   position: relative;
@@ -196,10 +196,10 @@ html body .blank.inline-answer.bulk-visible .blank-stars {
   pointer-events: none;
 }
 html body button.blank-known {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 44px;
-  min-height: 44px;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: transparent;

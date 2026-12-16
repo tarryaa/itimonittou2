@@ -225,7 +225,7 @@ test("full JSON backups include the selected theme alongside learning records", 
   for await (const chunk of stream!) body += chunk.toString();
   const backup = JSON.parse(body);
   expect(backup.state.settings.theme).toBe("aqua-light");
-  expect(backup.state.settings.fontSize).toBe(17);
+  expect(backup.state.settings.fontSize).toBe(15);
   expect(backup.state.mistakes).toHaveLength(1);
   expect(backup.dataset.questions).toHaveLength(1507);
   await bounded(page);

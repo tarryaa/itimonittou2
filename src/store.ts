@@ -28,6 +28,7 @@ export interface Position {
 export type AppTheme = "classic" | "aqua-dark" | "aqua-light";
 export type ReadingFont = "mixed" | "gothic";
 export const DEFAULT_COMPLETED_DIMMING = 65;
+export const DEFAULT_READING_FONT_SIZE = 15;
 export const AUTO_SCROLL_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
 export type AutoScrollSpeed = (typeof AUTO_SCROLL_SPEEDS)[number];
 export type RevealMode = "tap" | "show" | "line";
@@ -207,7 +208,7 @@ export function emptyState(): UserState {
     tags: {},
     sessions: [],
     filters: { ...defaultFilters },
-    settings: { fontSize: 17, theme: "classic" },
+    settings: { fontSize: DEFAULT_READING_FONT_SIZE, theme: "classic" },
     edits: {},
   };
 }
@@ -283,7 +284,7 @@ export async function loadAppData(initial: Dataset): Promise<AppData> {
     ...learning,
     edits: edits ?? {},
     filters: { ...defaultFilters, ...preferences?.filters },
-    settings: { fontSize: 17, theme: "classic", ...preferences?.settings },
+    settings: { fontSize: DEFAULT_READING_FONT_SIZE, theme: "classic", ...preferences?.settings },
     ...(preferences?.position !== undefined
       ? { position: preferences.position }
       : {}),

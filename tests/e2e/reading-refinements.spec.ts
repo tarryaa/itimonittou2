@@ -95,6 +95,17 @@ test("every theme uses an edge-to-edge reading surface with comfortable text gut
   }
 });
 
+test("two full questions fit at the top of a 390px phone with the default text size", async ({ page }) => {
+  await start(page);
+  const firstTwo = page.locator("[data-qid]");
+  await expect(firstTwo.nth(1)).toBeVisible();
+  await expect(firstTwo.first().locator(".question-text")).toHaveCSS("font-size", "15px");
+  await expect.poll(() => firstTwo.nth(1).evaluate((question) => {
+    const nav = document.querySelector(".bottom-nav")!;
+    return question.getBoundingClientRect().bottom - nav.getBoundingClientRect().top;
+  })).toBeLessThan(0);
+});
+
 test("long edited inline answers wrap without moving the question when toggled", async ({ page }) => {
   await start(page);
   await first(page).getByRole("button", { name: "問題の編集とタグ" }).click();
