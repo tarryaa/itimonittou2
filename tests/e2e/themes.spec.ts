@@ -23,7 +23,7 @@ async function start(page: Page) {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "classic");
   await expect(page.locator(".questions")).toHaveAttribute(
     "data-question-count",
-    "1507",
+    "2484",
   );
   await expect(card(page)).toBeAttached();
   await settled(page);
@@ -226,6 +226,6 @@ test("full JSON backups include the selected theme alongside learning records", 
   expect(backup.state.settings.theme).toBe("aqua-light");
   expect(backup.state.settings.fontSize).toBe(15);
   expect(backup.state.mistakes).toHaveLength(1);
-  expect(backup.dataset.questions).toHaveLength(1507);
+  expect(backup.dataset.questions).toHaveLength(2484);
   await bounded(page);
 });

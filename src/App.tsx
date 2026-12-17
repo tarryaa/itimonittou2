@@ -34,12 +34,13 @@ import type {
   Answer,
   PageExtra,
 } from "./model";
-import { hasPhotoReview, isLearningHint, normalizeDataset, parseDataset, validateDataset } from "./dataset";
+import { chapterLabel, hasPhotoReview, isLearningHint, normalizeDataset, parseDataset, validateDataset } from "./dataset";
 import { applyMaterialCorrections } from "./material-corrections";
 import {
   emptyStudy,
   AUTO_SCROLL_SPEEDS,
   DEFAULT_COMPLETED_DIMMING,
+  appendPublishedChapters,
   loadAppData,
   saveState,
   saveDataset,
@@ -388,6 +389,7 @@ export default function App() {
   const autoScrollControls = useRef<HTMLDivElement>(null);
   const editReturn = useRef<Position | undefined>(undefined);
   const filterReturn = useRef<Position | undefined>(undefined);
+  const published = useRef<Dataset | undefined>(undefined);
   const initialized = useRef(false);
   const [draftFilters, setDraftFilters] = useState<Filters>({
     ...defaultFilters,
@@ -443,7 +445,10 @@ export default function App() {
         return r.json();
       })
       .then(parseDataset)
-      .then(loadAppData)
+      .then((initial) => {
+        published.current = initial;
+        return loadAppData(initial);
+      })
       .then((result) => {
         if (!live) return;
         const s = newSession(result.state);
@@ -679,6 +684,7 @@ export default function App() {
       const content = JSON.parse(await file.text());
       if (kind === "backup") {
         const value = validateBackup(content);
+        value.dataset = appendPublishedChapters(value.dataset, published.current);
         setImportPreview({ kind, value, conflicts: [], added: 0 });
       } else {
         const incoming = parseDataset(content);
@@ -781,7 +787,7 @@ export default function App() {
               <div>
                 <span className="chapter-era">{q.era}</span>
                 <h2 className="chapter-heading">
-                  <span>第{q.source.chapter_number}章</span>
+                  <span>{chapterLabel(q)}</span>
                   {q.chapter}
                 </h2>
               </div>
@@ -885,7 +891,7 @@ export default function App() {
             <Bookmark size={17} />
             <span>
               <small>
-                {currentQ?.era} · 第{currentQ?.source.chapter_number ?? 1}章
+                {currentQ?.era} · {chapterLabel(currentQ)}
               </small>
               <b>{currentQ?.chapter || "目次"}</b>
             </span>
@@ -931,7 +937,7 @@ export default function App() {
         <aside className="era-rail" aria-label="現在の時代と章">
           <span>{currentQ?.era}</span>
           <small>
-            第{currentQ?.source.chapter_number}章 · {currentQ?.chapter}
+            {chapterLabel(currentQ)} · {currentQ?.chapter}
           </small>
         </aside>
         {state.filters.query && (
@@ -1118,7 +1124,7 @@ export default function App() {
               <div className="hidden-row" key={id}>
                 <span>
                   <small>
-                    第{q?.source.chapter_number}章 · p.{q?.pageNumber} · 問
+                    {chapterLabel(q)} · p.{q?.pageNumber} · 問
                     {q?.source.printed_number}
                   </small>
                   <b>{q?.chapter}</b>
@@ -1171,7 +1177,7 @@ export default function App() {
           onClose={() => setPanel("")}
         >
           <p className="muted">
-            第{selected.source.chapter_number}章 · {selected.chapter} · 問
+            {chapterLabel(selected)} · {selected.chapter} · 問
             {selected.source.printed_number}
           </p>
           <label>
@@ -1419,7 +1425,7 @@ export default function App() {
                     }}
                   >
                     <small>
-                      第{q?.source.chapter_number}章 · p.{q?.pageNumber} · 問
+                      {chapterLabel(q)} · p.{q?.pageNumber} · 問
                       {q?.source.printed_number}
                     </small>
                     <b>{formatJapaneseDate(m.at)}</b>
@@ -1635,7 +1641,10 @@ export default function App() {
         <Modal title="教材の収録状況" onClose={() => setPanel("")}>
           <div className="notice">
             {hasPhotoReview(data) ? (
-              <b>収録されている全問題を写真と照合済みです</b>
+              <>
+                <b>収録されている全問題を写真と照合済みです</b>
+                {data.dataset_version === "0.9" && <p>{data.quality_note}</p>}
+              </>
             ) : (
               <>
                 <b>原本との照合が未完了の教材です</b>

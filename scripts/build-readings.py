@@ -166,6 +166,10 @@ for number, (text, items) in enumerate(sorted(groups.items(), key=lambda pair: m
 # Corrections use exact spelling and optional segment-specific context.
 overrides = json.loads((ROOT / 'scripts/readings-overrides.json').read_text())
 overrides_by_id = {
+    'jp-kana-001-p171-c55-q21-b03': '{小|こう}',  # 小歌
+    'jp-kana-001-p188-c61-q13-b01': '{清|しん}',
+    'jp-kana-001-p203-c67-q10-b01': '{神田|かんだ}',
+    'jp-kana-001-p210-c70-q01-s01-b02': '{米|こめ}',  # 米公方
     'jp-kana-001-p018-c03-q04-s02-n01-r02': '{土|ど}',  # 土器
     'jp-kana-001-p019-c03-q07-r01': '{稲|いな}',  # 稲作
     'jp-kana-001-p019-c03-q07-s01-r01': '{畑|はた}',  # 畑作

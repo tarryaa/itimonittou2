@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
+  chapterLabel,
   hasPhotoReview,
   normalizeDataset,
   parseDataset,
@@ -21,16 +22,16 @@ describe("lossless source dataset", () => {
     const check = validateDataset(raw);
     expect(check.errors).toEqual([]);
     expect(check.stats).toMatchObject({
-      pages: 144,
-      questions: 1496,
-      mainQuestions: 896,
-      subquestions: 600,
-      answers: 2092,
-      blanks: 2092,
-      tables: 25,
-      notes: 422,
+      pages: 232,
+      questions: 2473,
+      mainQuestions: 1553,
+      subquestions: 920,
+      answers: 3358,
+      blanks: 3358,
+      tables: 31,
+      notes: 861,
       reviewIssues: 158,
-      missingPages: 2,
+      missingPages: 4,
     });
     const normalized = normalizeDataset(raw);
     expect(normalized).toHaveLength(raw.questions.length);
@@ -436,7 +437,7 @@ describe("diagram ownership and import robustness", () => {
     const reviewed = parseDataset(applyMaterialCorrections(raw));
     const questions = normalizeDataset(reviewed);
     const find = (suffix: string) => questions.find((q) => q.id.endsWith(suffix))!;
-    expect(questions.filter((q) => q.pageNumber >= 148)).toHaveLength(122);
+    expect(questions.filter((q) => q.pageNumber >= 148 && q.pageNumber <= 157)).toHaveLength(122);
     expect(reviewed.questions.filter((q) => q.review_status !== "photo_compared")).toEqual([]);
     expect(hasPhotoReview(raw)).toBe(false);
     expect(hasPhotoReview(reviewed)).toBe(true);
@@ -449,7 +450,30 @@ describe("diagram ownership and import robustness", () => {
     expect(find("p152-c48-q11").answers[0].text).toBe("増鏡");
     expect(find("p152-c48-q18").answers[0].text).toBe("職原抄");
     expect(find("p155-c49-q08-s02").source.parent_id).toBe(find("p154-c49-q08").id);
-    expect(questions.at(-1)?.answers[0].text).toBe("御伽草子");
+    expect(find("p157-c50-q18").answers[0].text).toBe("御伽草子");
+  });
+  it("continues through the two history supplements in print order", () => {
+    const all = normalizeDataset(applyMaterialCorrections(raw));
+    const added = all.filter((q) => q.pageNumber >= 160);
+    expect(all).toHaveLength(2484);
+    expect(added).toHaveLength(977);
+    expect(added.flatMap((q) => q.answers)).toHaveLength(1266);
+    expect(added[0].id).toBe("jp-kana-001-p160-c51-q01");
+    expect(chapterLabel(added[0])).toBe("第51章");
+    const chapters = [...new Set(added.map((q) => q.source.chapter_number))];
+    const counts = [13,16,24,10,22,21,18,13,30,23,16,12,32,28,19,18,23,24,17,16,19,18,16,33,28,19,19,26,11,9,17,15,19,13];
+    expect(chapters).toHaveLength(counts.length);
+    chapters.forEach((chapter, i) => {
+      const main = added.filter((q) => q.source.chapter_number === chapter && !q.source.parent_id);
+      expect(main.map((q) => Number(q.source.printed_number))).toEqual(
+        Array.from({ length: counts[i] }, (_, j) => j + 1),
+      );
+    });
+    const summary = added.find((q) => q.id.endsWith("p245-c82-q19"))!;
+    expect(summary.tables[0].rows).toHaveLength(15);
+    expect(summary.answers).toHaveLength(10);
+    expect(chapterLabel(added.at(-1))).toBe("補足");
+    expect(added.at(-1)?.answers[0].text).toBe("労働組合");
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

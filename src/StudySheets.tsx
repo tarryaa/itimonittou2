@@ -1,3 +1,4 @@
+import { chapterLabel } from "./dataset";
 import { useMemo, useRef } from "react";
 import {
   ArrowRight,
@@ -366,7 +367,7 @@ export function ContentsSheet({
                 >
                   <span className="chapter-page">p.{q.pageNumber}</span>
                   <span className="chapter-name">
-                    <small>第{q.source.chapter_number}章</small>
+                    <small>{chapterLabel(q)}</small>
                     {q.chapter || "章未設定"}
                   </span>
                   {here ? (

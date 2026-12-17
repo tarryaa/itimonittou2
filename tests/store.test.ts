@@ -5,6 +5,7 @@ import type { Dataset } from "../src/model";
 import {
   EMERGENCY_JOURNAL_KEY,
   EMERGENCY_SLICE_KEYS,
+  appendPublishedChapters,
   emptyState,
   emptyStudy,
   exportBackup,
@@ -313,6 +314,27 @@ describe("backup protection and persistence", () => {
 });
 
 describe("safe dataset imports", () => {
+  it("adds published pages once to an older saved book without losing study data", async () => {
+    const legacy: Dataset = {
+      ...original,
+      dataset_version: "0.8-draft",
+      pages: original.pages.filter((p) => p.page_number < 160),
+      questions: original.questions.slice(0, 1496),
+      answers: original.answers.slice(0, 2092),
+      tables: original.tables?.slice(0, 25),
+    };
+    const state = personalized();
+    await restoreBackup(exportBackup(legacy, state));
+    const updated = await loadAppData(original);
+    expect(updated.dataset.questions).toEqual(original.questions);
+    expect(updated.dataset.answers).toEqual(original.answers);
+    expect(updated.dataset.tables).toEqual(original.tables);
+    expect(updated.state.edits).toEqual(state.edits);
+    expect(updated.state.mistakes).toEqual(state.mistakes);
+    expect(updated.state.position).toEqual(state.position);
+    expect(appendPublishedChapters(updated.dataset, original)).toBe(updated.dataset);
+    expect((await loadAppData(legacy)).dataset.questions).toHaveLength(2473);
+  });
   it("identical reimport leaves the original and its metadata intact", () => {
     const result = mergeDataset(original, structuredClone(original));
     expect(result.added).toBe(0);

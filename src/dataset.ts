@@ -85,6 +85,12 @@ function validCityPlan(value: unknown): boolean {
     (marker.hint === undefined || typeof marker.hint === "string"),
   ) && new Set(value.markers.map((marker) => marker.blank_id)).size === value.markers.length;
 }
+export function chapterLabel(q?: StudyQuestion): string {
+  return q?.source.chapter_label === "補足"
+    ? "補足"
+    : `第${q?.source.chapter_number ?? 1}章`;
+}
+
 export function isLearningHint(extra: PageExtra): boolean {
   return extra.type === "learning_hint" ||
     /^[【［\[]?学習のヒント/.test((extra.heading ?? extra.title ?? "").trim());

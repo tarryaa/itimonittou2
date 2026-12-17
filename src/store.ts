@@ -265,6 +265,39 @@ async function putState(db: IDBPDatabase, state: UserState) {
   );
 }
 
+/** Add the continuation to the bundled edition, keeping local imports and edits. */
+export function appendPublishedChapters(current: Dataset, published?: Dataset): Dataset {
+  if (!published || current.dataset_id !== "jp-kana-001" ||
+      current.dataset_id !== published.dataset_id ||
+      !current.questions.some((q) => q.id === "jp-kana-001-p157-c50-q18"))
+    return current;
+
+  const pages = published.pages.filter((p) => p.page_number >= 160 && p.page_number <= 247);
+  const pageIds = new Set(pages.map((p) => p.id));
+  const questions = published.questions.filter((q) => pageIds.has(q.page_id));
+  const existing = new Set(current.questions.map((q) => q.id));
+  if (questions.every((q) => existing.has(q.id))) return current;
+
+  const ids = new Set(questions.map((q) => q.id));
+  const { dataset } = mergeDataset(current, {
+    schema_version: published.schema_version,
+    dataset_id: published.dataset_id,
+    pages,
+    questions,
+    answers: published.answers.filter((a) => ids.has(a.question_id)),
+    tables: published.tables?.filter((t) => pageIds.has(t.page_id)),
+    sources: Array.isArray(published.sources)
+      ? published.sources.filter((s) => s.id?.startsWith("photo-p"))
+      : [],
+  });
+  if (current.dataset_version === "0.8-draft") {
+    dataset.dataset_version = published.dataset_version;
+    dataset.quality_note = published.quality_note;
+    dataset.extraction_summary = published.extraction_summary;
+  }
+  return dataset;
+}
+
 export async function loadAppData(initial: Dataset): Promise<AppData> {
   await writeQueue.catch(() => undefined);
   const db = await database();
@@ -274,11 +307,8 @@ export async function loadAppData(initial: Dataset): Promise<AppData> {
     db.get("learning", "current"),
     db.get("preferences", "current"),
   ]);
-  let dataset = stored as Dataset | undefined;
-  if (!dataset) {
-    dataset = initial;
-    await db.put("originals", initial, "current");
-  }
+  const dataset = stored ? appendPublishedChapters(stored, initial) : initial;
+  if (dataset !== stored) await db.put("originals", dataset, "current");
   let state: UserState = {
     ...emptyState(),
     ...learning,

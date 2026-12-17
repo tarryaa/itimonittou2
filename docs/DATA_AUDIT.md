@@ -1,6 +1,6 @@
-# 教材JSON解析結果
+# 初版の教材JSON解析結果（p.12〜157）
 
-対象: `public/data/original.json`（添付 `history_dataset_p12-p157_draft_v0.8.json` のバイト単位のコピー）。
+対象は追加収録前の `history_dataset_p12-p157_draft_v0.8.json` です。続きは[教材0.9の収録記録](PHOTO_REVIEW_P160_P247.md)にまとめています。
 
 ## 収録内容
 
