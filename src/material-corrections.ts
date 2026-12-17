@@ -27,6 +27,8 @@ function revise<T extends { id: string }>(
   for (const change of changes) {
     const id = (change.after ?? change.before)?.id;
     if (!id || !equal(byId.get(id) ?? null, change.before)) continue;
+    // An unchanged question can serve as a guard for answer-only corrections.
+    if (equal(change.before, change.after)) continue;
     if (change.after) byId.set(id, structuredClone(change.after));
     else byId.delete(id);
     changed = true;

@@ -469,6 +469,10 @@ describe("diagram ownership and import robustness", () => {
         Array.from({ length: counts[i] }, (_, j) => j + 1),
       );
     });
+    const civilWar = added.find((q) => q.id.endsWith("p247-c82x-q12"))!;
+    expect(civilWar.answers[0]).toMatchObject({ text: "南北戦争", fill_text: "南北" });
+    const continued = added.find((q) => q.id.endsWith("p166-c53-q19-s13"))!;
+    expect(continued.source.parent_id).toBe("jp-kana-001-p165-c53-q19");
     const summary = added.find((q) => q.id.endsWith("p245-c82-q19"))!;
     expect(summary.tables[0].rows).toHaveLength(15);
     expect(summary.answers).toHaveLength(10);
