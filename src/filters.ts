@@ -1,4 +1,4 @@
-import { markupPlainText } from "./text-markup";
+import { indexQuestion, matchesSearch, searchTerms } from "./search";
 import type { StudyQuestion } from "./model";
 import type { UserState } from "./store";
 
@@ -7,6 +7,7 @@ export interface Filters {
   chapter: string;
   section: string;
   stars: string;
+  chapterStars?: string;
   importanceTarget?: "question" | "blank";
   hiddenMode?: "visible" | "all" | "paused" | "mastered";
   minMistakes: number;
@@ -21,6 +22,7 @@ export const defaultFilters: Filters = {
   chapter: "",
   section: "",
   stars: "",
+  chapterStars: "",
   importanceTarget: "question",
   hiddenMode: "visible",
   minMistakes: 0,
@@ -135,11 +137,9 @@ export function filterQuestions(
         time <= now.getTime());
     if (inPeriod) recent.add(event.questionId);
   }
-  const query = f.query.trim().toLocaleLowerCase("ja-JP");
-  const atLeast = f.stars.endsWith("+");
-  const threshold = Number(atLeast ? f.stars.slice(0, -1) : f.stars);
-  const matchesStars = (stars: number | null | undefined) =>
-    stars !== null && stars !== undefined && (atLeast ? stars >= threshold : stars === threshold);
+  const terms = searchTerms(f.query);
+  const matchesStars = (stars: number | null | undefined, target: string) =>
+    stars != null && (target.endsWith("+") ? stars >= Number(target.slice(0, -1)) : stars === Number(target));
   return questions.filter((q) => {
     const source = state.edits[q.id]?.question ?? q.source;
     const hiddenLevel = hidden[q.id];
@@ -149,37 +149,26 @@ export function filterQuestions(
     if (f.era && q.era !== f.era) return false;
     if (f.chapter && q.chapter !== f.chapter) return false;
     if (f.section && q.section !== f.section) return false;
+    if (f.chapterStars && !matchesStars(state.study?.chapterStars?.[q.source.chapter_number] ?? 0, f.chapterStars)) return false;
     if (f.stars !== "") {
       if (importanceTarget === "blank") {
         const segments = [...source.segments, ...(source.notes ?? []).flatMap((note) => note.segments ?? [])];
-        if (!segments.some((segment) => segment.type === "blank" && matchesStars(segment.stars ?? 0)))
+        if (!segments.some((segment) => segment.type === "blank" && matchesStars(segment.stars ?? 0, f.stars)))
           return false;
       } else {
         const parent = source.parent_id ? questionIndex.get(source.parent_id) : undefined;
         const stars = source.importance_stars ??
           (parent ? (state.edits[parent.id]?.question ?? parent.source).importance_stars : effectiveStars(q, questions, state));
-        if (!matchesStars(stars)) return false;
+        if (!matchesStars(stars, f.stars)) return false;
       }
     }
     const flagged = Boolean(state.flags[q.id]);
     if (f.flagMode === "only" && !flagged) return false;
     if (f.tag && !effectiveTags(q, state).includes(f.tag)) return false;
-    if (query) {
-      const answerTexts = (state.edits[q.id]?.answers ?? q.answers)
-        .map((a) => `${a.text ?? ""} ${a.fill_text ?? ""}`)
-        .join(" ");
-      const texts = [
-        ...source.segments,
-        ...(source.notes ?? []).flatMap((n) => n.segments ?? []),
-      ]
-        .map((s) => s.text ?? "")
-        .join("");
-      if (
-        !`${markupPlainText(texts)} ${markupPlainText(answerTexts)} ${texts} ${answerTexts} ${q.id} ${q.pageNumber}`
-          .toLocaleLowerCase("ja-JP")
-          .includes(query)
-      )
-        return false;
+    if (terms.length) {
+      // The existing filter also supports lookup by internal question ID.
+      const remaining = terms.filter(term => !q.id.toLowerCase().includes(term));
+      if (remaining.length && !matchesSearch(indexQuestion(q, state), remaining)) return false;
     }
     if (f.flagMode === "include" && flagged) return true;
     if ((counts.get(q.id) ?? 0) < f.minMistakes) return false;

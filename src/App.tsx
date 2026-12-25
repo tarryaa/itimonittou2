@@ -54,6 +54,7 @@ import type { UserState, Position, AppData, AppTheme } from "./store";
 import { defaultFilters, filterQuestions, formatJapaneseDate } from "./filters";
 import type { Filters } from "./filters";
 import Editor from "./Editor";
+import SearchSheet from "./SearchSheet";
 import { ContentsSheet, FilterSheet } from "./StudySheets";
 import { Segments } from "./Segments";
 import { registerPwa } from "./pwa";
@@ -380,11 +381,16 @@ export default function App() {
   const stateRef = useRef<UserState | undefined>(undefined);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  const lookupQuery = useRef("");
+  const [lookup, setLookup] = useState<{ id: string; origin?: Position }>();
+  const lookupRef = useRef(lookup);
+  useLayoutEffect(() => { lookupRef.current = lookup; }, [lookup]);
   const [panel, setPanel] = useState("");
   const [target, setTarget] = useState("");
   const [all, setAll] = useState(false);
   const [current, setCurrent] = useState("");
   const pending = useRef<Position | undefined>(undefined);
+  const alignToBar = useRef(false);
   const book = useRef<BookHandle>(null);
   const autoScrollControls = useRef<HTMLDivElement>(null);
   const editReturn = useRef<Position | undefined>(undefined);
@@ -472,7 +478,7 @@ export default function App() {
       if (stateRef.current) {
         stateRef.current = {
           ...stateRef.current,
-          position: documentPosition() ?? stateRef.current.position,
+          position: lookupRef.current ? lookupRef.current.origin : documentPosition() ?? stateRef.current.position,
         };
         void saveState(stateRef.current, { changed: ["preferences"] }).catch((e) =>
           setError(`保存できませんでした: ${e}`),
@@ -495,7 +501,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
   const questions = useMemo(() => (data ? normalizeDataset(data) : []), [data]);
-  const filtered = useMemo(
+  const matches = useMemo(
     () => (state ? filterQuestions(questions, state) : []),
     [
       questions,
@@ -506,8 +512,13 @@ export default function App() {
       state?.edits,
       state?.sessions,
       state?.study?.hidden,
+      state?.study?.chapterStars,
     ],
   );
+  const filtered = useMemo(() => {
+    if (!lookup || matches.some(q => q.id === lookup.id)) return matches;
+    return questions.filter(q => q.id === lookup.id);
+  }, [questions, matches, lookup]);
   const autoScrollSpeed = state?.settings.autoScrollSpeed ?? 1;
   const autoScroll = useAutoScroll({
     book,
@@ -522,7 +533,7 @@ export default function App() {
       m.set(e.questionId, (m.get(e.questionId) ?? 0) + 1);
     return m;
   }, [state?.mistakes]);
-  const currentQ = questions.find((q) => q.id === current) ?? filtered[0];
+  const currentQ = filtered.find((q) => q.id === current) ?? filtered[0];
   const selected = questions.find((q) => q.id === target);
   const activeQ =
     selected && (state?.edits[target]?.question ?? selected.source);
@@ -546,13 +557,15 @@ export default function App() {
         filtered[0] ?? ({ order: 0, id: "" } as StudyQuestion),
       ).id;
     }
-    book.current?.restore({
-      id,
-      offset: id === anchor.id ? anchor.offset : 150,
-    });
+    // Measure after the search return controls have appeared or disappeared.
+    const offset = alignToBar.current ? readingBoundary() : anchor.offset;
+    alignToBar.current = false;
+    book.current?.restore({ id, offset: id === anchor.id ? offset : 150 });
     setCurrent(id);
   }, [
     filtered,
+    lookup,
+    state?.position,
     data,
     state?.settings.fontSize,
     state?.settings.readingFont,
@@ -576,7 +589,7 @@ export default function App() {
         if (!s) return;
         const next = {
           ...s,
-          position: p,
+          position: lookupRef.current ? lookupRef.current.origin : p,
           sessions: s.sessions.map((session) =>
             session.id === sessionId.current && !session.viewed.includes(p.id)
               ? { ...session, viewed: [...session.viewed, p.id] }
@@ -641,6 +654,7 @@ export default function App() {
     [updateState],
   );
   function applyFilters(f: Filters) {
+    setLookup(undefined);
     const before = stateRef.current!;
     const position =
       panel === "filters" ? (filterReturn.current ?? capture()) : capture();
@@ -717,6 +731,7 @@ export default function App() {
         await saveDataset(result.dataset);
         result = { ...result, state: stateRef.current! };
       }
+      setLookup(undefined);
       pending.current = result.state.position;
       stateRef.current = result.state;
       await saveState(result.state);
@@ -747,6 +762,7 @@ export default function App() {
       sessionId.current = next.sessions.at(-1)!.id;
       stateRef.current = next;
       await saveState(next);
+      setLookup(undefined);
       pending.current = next.position;
       setSourceData(result.dataset);
       setState(next);
@@ -883,7 +899,7 @@ export default function App() {
           } as React.CSSProperties
         }
       >
-        <div className="reading-bar">
+        <div className={lookup ? "reading-bar has-lookup" : "reading-bar"}>
           <button
             onClick={() => setPanel("contents")}
             aria-label="時代・章を選ぶ"
@@ -892,6 +908,8 @@ export default function App() {
             <span>
               <small>
                 {currentQ?.era} · {chapterLabel(currentQ)}
+                {currentQ && !!state.study?.chapterStars?.[currentQ.source.chapter_number] &&
+                  ` ★${state.study.chapterStars[currentQ.source.chapter_number]}`}
               </small>
               <b>{currentQ?.chapter || "目次"}</b>
             </span>
@@ -933,6 +951,16 @@ export default function App() {
               </select>
             </div>
           </div>
+          {lookup && (
+            <div className="lookup-strip">
+              <button onClick={() => setPanel("search")}>検索結果に戻る</button>
+              {filtered !== matches && <span>絞り込み対象外</span>}
+              <button onClick={() => {
+                pending.current = lookup.origin;
+                setLookup(undefined);
+              }}>検索前に戻る</button>
+            </div>
+          )}
         </div>
         <aside className="era-rail" aria-label="現在の時代と章">
           <span>{currentQ?.era}</span>
@@ -940,7 +968,7 @@ export default function App() {
             {chapterLabel(currentQ)} · {currentQ?.chapter}
           </small>
         </aside>
-        {state.filters.query && (
+        {!lookup && state.filters.query && (
           <div className="search-status">
             <span>「{state.filters.query}」の検索結果</span>
             <button
@@ -1001,6 +1029,10 @@ export default function App() {
         >
           <SlidersHorizontal size={21} />
           <span>絞り込み{activeFilter ? ` · ${activeFilter}` : ""}</span>
+        </button>
+        <button className={lookup ? "active" : ""} onClick={() => setPanel("search")}>
+          <Search size={21} />
+          <span>検索</span>
         </button>
         <button
           className={all ? "active" : ""}
@@ -1146,6 +1178,18 @@ export default function App() {
           })}
         </Modal>
       )}
+      {panel === "search" && (
+        <Modal title="教材を検索" className="lookup-sheet" onClose={() => setPanel("")}>
+          <SearchSheet questions={questions} state={state} initialQuery={lookupQuery.current}
+            change={(value) => { lookupQuery.current = value; }} previous={lookup?.id}
+            jump={(q) => {
+              alignToBar.current = true;
+              pending.current = { id: q.id, offset: readingBoundary() };
+              setLookup({ id: q.id, origin: lookup ? lookup.origin : capture() });
+              setPanel("");
+            }} />
+        </Modal>
+      )}
       {panel === "filters" && (
         <Modal title="問題を絞り込む" onClose={() => setPanel("")}>
           <FilterSheet
@@ -1162,10 +1206,18 @@ export default function App() {
           <ContentsSheet
             questions={questions}
             current={currentQ}
-            filtered={Boolean(activeFilter)}
+            visible={matches}
+            ratings={state.study?.chapterStars}
+            rate={(number, stars) => {
+              if (state.filters.chapterStars) pending.current = capture();
+              changeStudy({ chapterStars: { ...state.study?.chapterStars, [number]: stars } });
+            }}
             jump={(q) => {
-              pending.current = { id: q.id, offset: readingBoundary() };
-              updateState((s) => ({ ...s, filters: { ...defaultFilters } }));
+              alignToBar.current = true;
+              const position = { id: q.id, offset: readingBoundary() };
+              pending.current = position;
+              setLookup(undefined);
+              updateState((s) => ({ ...s, position }));
               setPanel("");
             }}
           />
@@ -1407,6 +1459,7 @@ export default function App() {
                   <button
                     className="history-link"
                     onClick={() => {
+                      setLookup(undefined);
                       pending.current = {
                         id: m.questionId,
                         offset: readingBoundary(),
@@ -1632,7 +1685,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.3.3 · 教材{" "}
+            日本史の栞 v2.4.0 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>

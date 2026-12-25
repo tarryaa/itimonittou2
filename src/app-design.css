@@ -915,7 +915,7 @@ html[data-theme] .bottom-nav {
   min-height: 54px;
   padding: 3px 8px calc(3px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border: 0;
   border-top: 1px solid var(--rule);
   border-radius: 0;
@@ -1454,3 +1454,114 @@ html[data-theme][data-accent] .display-mode button[aria-pressed="true"],
 html[data-theme][data-accent] .theme-check { color:var(--accent-on); }
 html[data-theme][data-accent] .study-filters .filter-apply,
 html[data-theme][data-accent] .study-filters .filter-shortcuts button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-on); }
+
+/* Chapter ratings remain accessible even when a chapter has no matches. */
+.chapter-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+}
+.chapter-entry .contents-row {
+  grid-template-columns: 38px minmax(0, 1fr) 18px;
+  gap: 6px;
+  padding-right: 0;
+  border: none;
+}
+.chapter-index .contents-row span { max-width: 100%; }
+.chapter-entry .contents-row:disabled { opacity: .55; cursor: default; }
+html[data-theme] .chapter-entry select.chapter-rating {
+  min-width: 0;
+  padding: 7px 3px;
+  font-size: 16px;
+  color: var(--muted-ink);
+  background-color: var(--paper);
+}
+html[data-theme] .chapter-entry select.chapter-rating[data-rated="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+
+html[data-theme] .reading-bar.has-lookup { flex-wrap: wrap; row-gap: 0; }
+.lookup-strip, .lookup-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted-ink);
+  font-size: 12px;
+}
+.lookup-strip { flex-basis: 100%; border-top: 1px solid var(--rule); }
+.lookup-strip button, .lookup-help button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--accent);
+  border: none;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+html[data-theme] .modal.lookup-sheet .modal-body {
+  display: flex;
+  flex-direction: column;
+  height: min(68dvh, 640px);
+  overflow: hidden;
+  padding: 16px 20px;
+}
+.lookup-field { position: relative; flex: none; }
+.lookup-field > svg, .lookup-field button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-ink);
+}
+.lookup-field > svg { left: 12px; pointer-events: none; }
+.lookup-field button {
+  right: 1px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+}
+html[data-theme] .lookup-field input[type="search"] {
+  padding: 12px 42px 12px 40px;
+  margin: 0;
+  width: 100%;
+  font-size: 16px;
+}
+.lookup-field input::-webkit-search-cancel-button { display: none; }
+.lookup-count { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.lookup-count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.lookup-results { overflow-y: auto; overscroll-behavior: contain; }
+.lookup-help { padding: 24px 0; color: var(--muted-ink); font-size: 14px; line-height: 1.8; }
+.lookup-help button { background: var(--soft); padding: 10px 16px; border-radius: 22px; }
+.lookup-hit {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 15px 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.lookup-hit[aria-current], .lookup-hit:focus-visible, .lookup-hit:hover { background: var(--soft); }
+.hit-title, .lookup-hit svg { font-size: 12px; color: var(--muted-ink); }
+.hit-line { display: block; margin-top: 4px; }
+.hit-line small { color: var(--accent); margin-right: .6em; }
+.hit-line mark { background: color-mix(in srgb, var(--accent) 18%, transparent); color: inherit; font-weight: bold; }
+@media (max-width: 370px) {
+  html[data-theme] .bottom-nav > button { padding-inline: 0; font-size: 10px; }
+  .lookup-strip, .lookup-strip button { font-size: 11px; }
+}

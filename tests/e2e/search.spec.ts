@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const settle = (page: Page) =>
+  expect(page.locator(".questions")).toHaveAttribute("data-restoring", "false");
+const chapters = (page: Page) =>
+  page.getByRole("button", { name: "時代・章を選ぶ" }).click();
+const filters = (page: Page) =>
+  page.getByRole("button", { name: /^絞り込み/ }).click();
+const apply = (page: Page) =>
+  page.getByRole("button", { name: "この条件で表示" }).click();
+
+test.beforeEach(async ({page}) => {
+  await page.goto("/");
+  await settle(page);
+});
+
+test("live search visits results outside the filter and returns to the same book", async ({page}) => {
+  await filters(page);
+  await page.getByLabel("重要度", {exact: true}).selectOption("3");
+  await apply(page);
+  await settle(page);
+  const count = await page.locator(".study-status").innerText();
+  await page.getByRole("button", {name:"検索", exact:true}).click();
+  const input = page.getByRole("searchbox");
+  await input.fill("労働組合");
+  await expect(page.locator(".lookup-hit").first()).toContainText("労働組合");
+  await input.fill("南北戦争　奴隷");
+  await expect(page.locator(".lookup-hit")).toHaveCount(1);
+  await expect(page.locator(".lookup-hit mark")).toHaveCount(2);
+  await page.locator(".lookup-hit").click();
+  await settle(page);
+  await expect(page.locator('[data-qid$="p247-c82x-q12"]')).toBeInViewport();
+  await expect(page.locator(".lookup-strip")).toContainText("絞り込み対象外");
+  await page.getByText("検索結果に戻る").click();
+  await expect(input).toHaveValue("南北戦争　奴隷");
+  await input.fill("南北戦争 ありえない語");
+  await expect(page.locator(".lookup-count")).toContainText("0件");
+  await page.getByRole("button", {name:"検索語を消去"}).click();
+  await expect(input).toHaveValue("");
+  await page.getByRole("button", {name:"閉じる",exact:true}).click();
+  await page.getByText("検索前に戻る").click();
+  await settle(page);
+  await expect(page.locator(".study-status")).toHaveText(count);
+  await expect(page.locator(".reading-progress")).toContainText("p.12");
+});
+
+test("chapter jump respects importance and chapter ratings persist independently", async ({page}) => {
+  await filters(page);
+  await page.getByLabel("重要度", {exact:true}).selectOption("3");
+  await apply(page);
+  await settle(page);
+  const count = await page.locator(".study-status").innerText();
+  await chapters(page);
+  const row = page.locator(".chapter-entry").filter({hasText:"p.160"}).first();
+  await expect(row.locator("select")).toHaveValue("0");
+  await row.locator("select").selectOption("2");
+  await row.locator("button").click();
+  await settle(page);
+  await expect(page.locator('[data-qid$="p160-c51-q02"]')).toBeInViewport();
+  await expect(page.locator('[data-qid$="p160-c51-q01"]')).toHaveCount(0);
+  await expect(page.locator(".study-status")).toHaveText(count);
+  await page.reload();
+  await settle(page);
+  await filters(page);
+  await expect(page.getByLabel("重要度", {exact:true})).toHaveValue("3");
+  await page.getByLabel("章の重要度", {exact:true}).selectOption("2+");
+  await apply(page);
+  await settle(page);
+  await chapters(page);
+  await expect(row.locator("select")).toHaveValue("2");
+  await expect(row.locator("button")).toBeEnabled();
+  await expect(page.locator(".contents-row").first()).toBeDisabled();
+});

@@ -216,6 +216,17 @@ export function FilterSheet({
         <section className="filter-group">
           <h3>教材の範囲</h3>
           <div className="filter-fields">
+            <label className="filter-wide">
+              章の重要度
+              <select aria-label="章の重要度" value={draft.chapterStars ?? ""}
+                onChange={e => change({ ...draft, chapterStars: e.target.value })}>
+                <option value="">すべて</option>
+                <option value="1+">★1以上</option>
+                <option value="2+">★2以上</option>
+                {[0, 1, 2, 3].map(n => <option key={n} value={n}>{n ? "★" : "☆"}{n}のみ</option>)}
+              </select>
+              <small>上のバーから章を開いて設定できます。</small>
+            </label>
             {scopeFields.map(([key, label]) => (
               <label key={key}>
                 {label}
@@ -293,15 +304,30 @@ export function FilterSheet({
 export function ContentsSheet({
   questions,
   current,
-  filtered,
+  visible,
+  ratings,
+  rate,
   jump,
 }: {
   questions: StudyQuestion[];
   current?: StudyQuestion;
-  filtered: boolean;
+  visible: StudyQuestion[];
+  ratings?: Record<number, number>;
+  rate: (chapter: number, stars: number) => void;
   jump: (q: StudyQuestion) => void;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
+  const filtered = visible.length !== questions.length;
+  const matches = useMemo(() => {
+    const groups = new Map<number, { first: StudyQuestion; count: number }>();
+    for (const q of visible) {
+      const number = q.source.chapter_number;
+      const found = groups.get(number);
+      if (found) found.count++;
+      else groups.set(number, { first: q, count: 1 });
+    }
+    return groups;
+  }, [visible]);
   const sections = useMemo(() => {
     const eras: { era: string; chapters: StudyQuestion[] }[] = [];
     let group: (typeof eras)[number] | undefined;
@@ -310,7 +336,7 @@ export function ContentsSheet({
         group = { era: q.era, chapters: [] };
         eras.push(group);
       }
-      if (group.chapters.at(-1)?.chapter !== q.chapter) group.chapters.push(q);
+      if (group.chapters.at(-1)?.source.chapter_number !== q.source.chapter_number) group.chapters.push(q);
     }
     return eras;
   }, [questions]);
@@ -327,7 +353,7 @@ export function ContentsSheet({
   return (
     <div className="chapter-index">
       <div className="chapter-tools">
-        {filtered && <p>章を選ぶと絞り込みを解除します。</p>}
+        {filtered && <p>絞り込み中です。条件に合う各章の最初の問題へ移動します。</p>}
         <label>
           <BookOpen size={17} aria-hidden />
           <select
@@ -355,19 +381,22 @@ export function ContentsSheet({
               {era || "時代未設定"}
             </h3>
             {chapters.map((q) => {
-              const here =
-                q.chapter === current?.chapter && q.era === current.era;
+              const number = q.source.chapter_number;
+              const here = number === current?.source.chapter_number;
+              const match = matches.get(number);
+              const stars = ratings?.[number] ?? 0;
               return (
+                <div className="chapter-entry" key={q.id}>
                 <button
-                  key={q.id}
+                  disabled={!match}
                   type="button"
                   className="contents-row"
                   aria-current={here ? "location" : undefined}
-                  onClick={() => jump(q)}
+                  onClick={() => match && jump(match.first)}
                 >
                   <span className="chapter-page">p.{q.pageNumber}</span>
                   <span className="chapter-name">
-                    <small>{chapterLabel(q)}</small>
+                    <small>{chapterLabel(q)}{filtered && ` · ${match?.count ?? 0}問`}</small>
                     {q.chapter || "章未設定"}
                   </span>
                   {here ? (
@@ -376,6 +405,13 @@ export function ContentsSheet({
                     <ChevronRight size={16} aria-hidden />
                   )}
                 </button>
+                <select className="chapter-rating" aria-label={chapterLabel(q) + " " + q.chapter + " の重要度"}
+                  value={stars} data-rated={stars > 0}
+                  onChange={e => rate(number, Number(e.target.value))}>
+                  <option value={0}>☆0</option>
+                  {[1,2,3].map(n => <option value={n} key={n}>★{n}</option>)}
+                </select>
+                </div>
               );
             })}
           </section>

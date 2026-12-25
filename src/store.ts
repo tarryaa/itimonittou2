@@ -38,6 +38,7 @@ export interface RevealSettings {
   line: number;
 }
 export interface StudyState {
+  chapterStars?: Record<number, number>;
   hidden: Record<string, "paused" | "mastered">;
   knownBlanks: Record<string, boolean>;
   forceHidden: Record<string, boolean>;
@@ -480,6 +481,7 @@ function validateFilters(value: unknown): asserts value is Filters {
         (key) => typeof value[key] === "string",
       ) &&
       ["", "0", "1", "2", "3", "1+", "2+"].includes(value.stars) &&
+      (value.chapterStars === undefined || ["", "0", "1", "2", "3", "1+", "2+"].includes(value.chapterStars)) &&
       Number.isInteger(value.minMistakes) &&
       value.minMistakes >= 0 &&
       ["", "today", "previous", "7", "30", "all"].includes(value.period) &&
@@ -512,6 +514,12 @@ function validateStudy(
       object(value[key]) && Object.keys(value[key]).length <= 100000,
       "個別の学習設定が不正です。",
     );
+  if (value.chapterStars !== undefined) {
+    const chapters = new Set(dataset.questions.map(q => String(q.chapter_number)));
+    check(object(value.chapterStars) && Object.entries(value.chapterStars).every(
+      ([key, stars]) => chapters.has(key) && [0, 1, 2, 3].includes(stars as number),
+    ), "章の重要度が不正です。");
+  }
   const segmentIds = new Set<string>();
   for (const question of [...dataset.questions, ...edits.values()]) {
     for (const segment of [
