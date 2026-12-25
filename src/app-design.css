@@ -1527,7 +1527,7 @@ html[data-theme] .modal.lookup-sheet .modal-body {
   background: transparent;
   border: none;
 }
-html[data-theme] .lookup-field input[type="search"] {
+html[data-theme] .modal.lookup-sheet .lookup-field input[type="search"] {
   padding: 12px 42px 12px 40px;
   margin: 0;
   width: 100%;

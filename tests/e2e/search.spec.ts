@@ -23,6 +23,7 @@ test("live search visits results outside the filter and returns to the same book
   await page.getByRole("button", {name:"検索", exact:true}).click();
   const input = page.getByRole("searchbox");
   await input.fill("労働組合");
+  expect(await input.evaluate(el => parseFloat(getComputedStyle(el).paddingLeft))).toBeGreaterThanOrEqual(36);
   await expect(page.locator(".lookup-hit").first()).toContainText("労働組合");
   await input.fill("南北戦争　奴隷");
   await expect(page.locator(".lookup-hit")).toHaveCount(1);
