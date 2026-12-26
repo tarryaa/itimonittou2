@@ -170,10 +170,8 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   await preferences.getByRole("button", { name: "教材の収録状況・要確認事項" }).click();
   const audit = page.getByRole("dialog", { name: "教材の収録状況" });
   await expect(audit).toContainText("問題文を写真と照合しました");
-  const checks = audit.locator(".reading-checks");
-  await checks.locator("summary").click();
-  await expect(checks.locator(".audit-issue").first()).toBeVisible();
-  await expect(checks).not.toContainText("二十四組問屋");
+  await expect(audit).toContainText("p.160〜247の確認待ちのふりがなはありません。");
+  await expect(audit.locator(".reading-checks")).toHaveCount(0);
   await close(page);
   await page.reload();
   await expect(page.locator(".app-main")).toHaveAttribute("data-reading-font", "gothic");

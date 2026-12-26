@@ -31,11 +31,14 @@ describe("historical readings in the shipped dataset", () => {
     ["p135-c42-q17-s02-b01", "畠山義就", ["はたけやまよしなり"]],
     ["p137-c43-q02-b01", "明", ["みん"]],
     ["p139-c44-q08-b01", "三浦の乱", ["さんぽ", "らん"]],
+    ["p165-c53-q12-b02", "聚楽第", ["じゅらく", "てい"]],
     ["p165-c53-q19-s02-b02", "天正の石直し", ["てんしょう", "こくなお"]],
     ["p169-c55-q02-n01-r06", "平城", ["ひらじろ"]],
+    ["p169-c55-q04-n02-r02", "聚楽第", ["じゅらく", "てい"]],
     ["p173-c56-q07-r08", "旗本知行地", ["はたもと", "ちぎょうち"]],
     ["p174-c56-q16-b01", "寺社奉行・町奉行・勘定奉行", ["じしゃぶぎょう", "まちぶぎょう", "かんじょうぶぎょう"]],
     ["p179-c58-q05-b01", "徳川和子", ["とくがわ", "まさこ"]],
+    ["p182-c59-q23-s02-b01", "町年寄（名主・町名主・月行事）", ["まちどしより", "なぬし", "ちょうなぬし", "がつぎょうじ"]],
     ["p189-c61-q15-b01", "定高貿易仕法", ["さだめだか", "ぼうえき", "しほう"]],
     ["p191-c63-q04-b01", "末期養子", ["まつご", "ようし"]],
     ["p192-c63-q13-r02", "忠孝", ["ちゅうこう"]],
@@ -47,6 +50,11 @@ describe("historical readings in the shipped dataset", () => {
     ["p206-c68-q12-b01", "知行合一", ["ちこう", "ごういつ"]],
     ["p207-c68-q21-b01", "渋川春海（安井算哲）", ["しぶかわ", "はるみ", "やすい", "さんてつ"]],
     ["p210-c70-q02-b01", "足高の制", ["たしだか", "せい"]],
+    ["p211-c70-q07-b01", "検見法", ["けんみほう"]],
+    ["p211-c70-q07-s01-b01", "検見法", ["けんみほう"]],
+    ["p216-c72-q07-s01-b01", "町入用", ["ちょう", "にゅうよう"]],
+    ["p221-c74-q16-b01", "上知令（上地令）", ["じょうちれい", "じょうちれい"]],
+    ["p226-c75-q27-s02-r05", "出定後語", ["しゅつじょう", "ごご"]],
     ["p230-c77-q10-b02", "蛮書和解御用", ["ばんしょ", "わげ", "ごよう"]],
     ["p241-c81-q10-r02", "三条実美", ["さんじょう", "さねとみ"]],
     ["p243-c82-q10-s01-b01", "総裁・議定・参与", ["そうさい", "ぎじょう", "さんよ"]],
@@ -84,10 +92,20 @@ describe("historical readings in the shipped dataset", () => {
         entry.text,
       );
       expect(decisions.get(id)?.markup, id).toBe(markup);
+      expect(entry.ruby.length === 0, id).toBe(decisions.get(id)?.note === "no-ruby");
     }
     expect(checks.map(({ id, note }) => [id, note])).toEqual(
-      [...decisions].filter(([, row]) => row.note !== "-").map(([id, row]) => [id, row.note]),
+      [...decisions]
+        .filter(([, row]) => row.note !== "-" && row.note !== "no-ruby")
+        .map(([id, row]) => [id, row.note]),
     );
+  });
+
+  it("keeps the confirmed p.200 term plain and closes the review list", () => {
+    const id = "jp-kana-001-p200-c66-q10-n01-r02";
+    expect(readings[id]).toEqual({ text: "定穴", ruby: [] });
+    expect(getAutoReading(id, "定穴")).toBeUndefined();
+    expect(checks).toEqual([]);
   });
 
   it("keeps provisional readings in sync with the displayed text", () => {

@@ -254957,6 +254957,204 @@
       },
       {
         "before": {
+          "id": "jp-kana-001-p200-c66-q10",
+          "page_id": "jp-kana-001-p200",
+          "kind": "question",
+          "chapter_number": 66,
+          "printed_number": "10",
+          "parent_id": null,
+          "parent_printed_number": null,
+          "order": 10,
+          "importance_stars": 2,
+          "answer_ids": [
+            "jp-kana-001-p200-c66-q10-a01",
+            "jp-kana-001-p200-c66-q10-a02",
+            "jp-kana-001-p200-c66-q10-a03"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p200-c66-q10-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p200-c66-q10-n01-t01",
+                  "type": "text",
+                  "text": "町飛脚は、毎月3度大坂を発し、東海道を6日間で往復したので、「三度飛脚」や「"
+                },
+                {
+                  "id": "jp-kana-001-p200-c66-q10-n01-r02",
+                  "type": "red_text",
+                  "text": "定飛",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p200-c66-q10-n01-t03",
+                  "type": "text",
+                  "text": "」とも呼ばれた。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "東洋大",
+          "segments": [
+            {
+              "id": "jp-kana-001-p200-c66-q10-t01",
+              "type": "text",
+              "text": "飛脚には、幕府公用の"
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-b01",
+              "type": "blank",
+              "stars": 3,
+              "answer_id": "jp-kana-001-p200-c66-q10-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-t03",
+              "type": "text",
+              "text": "、諸藩専用の"
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-b02",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p200-c66-q10-a02",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-t05",
+              "type": "text",
+              "text": "、三都の商人による"
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-b03",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p200-c66-q10-a03",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-t07",
+              "type": "text",
+              "text": "があった。"
+            }
+          ]
+        },
+        "after": {
+          "id": "jp-kana-001-p200-c66-q10",
+          "page_id": "jp-kana-001-p200",
+          "kind": "question",
+          "chapter_number": 66,
+          "printed_number": "10",
+          "parent_id": null,
+          "parent_printed_number": null,
+          "order": 10,
+          "importance_stars": 2,
+          "answer_ids": [
+            "jp-kana-001-p200-c66-q10-a01",
+            "jp-kana-001-p200-c66-q10-a02",
+            "jp-kana-001-p200-c66-q10-a03"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p200-c66-q10-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p200-c66-q10-n01-t01",
+                  "type": "text",
+                  "text": "町飛脚は、毎月3度大坂を発し、東海道を6日間で往復したので、「三度飛脚」や「"
+                },
+                {
+                  "id": "jp-kana-001-p200-c66-q10-n01-r02",
+                  "type": "red_text",
+                  "text": "定穴",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p200-c66-q10-n01-t03",
+                  "type": "text",
+                  "text": "」とも呼ばれた。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "東洋大",
+          "segments": [
+            {
+              "id": "jp-kana-001-p200-c66-q10-t01",
+              "type": "text",
+              "text": "飛脚には、幕府公用の"
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-b01",
+              "type": "blank",
+              "stars": 3,
+              "answer_id": "jp-kana-001-p200-c66-q10-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-t03",
+              "type": "text",
+              "text": "、諸藩専用の"
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-b02",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p200-c66-q10-a02",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-t05",
+              "type": "text",
+              "text": "、三都の商人による"
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-b03",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p200-c66-q10-a03",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p200-c66-q10-t07",
+              "type": "text",
+              "text": "があった。"
+            }
+          ]
+        }
+      },
+      {
+        "before": {
           "id": "jp-kana-001-p203-c67-q11",
           "page_id": "jp-kana-001-p203",
           "kind": "question",

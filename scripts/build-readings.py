@@ -231,6 +231,7 @@ overrides_by_id = {
 # Keep readings scoped to the printed occurrence. For example, 中山 is
 # followed by 道 outside the answer box. Do not re-tokenize that box in isolation.
 pending = []
+no_ruby = set()
 expected = {key for key, item in entries.items() if 160 <= item['page'] <= 247}
 with (ROOT / 'scripts/readings-p160-p247.tsv').open(encoding='utf-8') as file:
     for row in csv.DictReader(file, delimiter='\t'):
@@ -239,7 +240,11 @@ with (ROOT / 'scripts/readings-p160-p247.tsv').open(encoding='utf-8') as file:
             raise ValueError(f'Unexpected or duplicate reading: {key}')
         expected.remove(key)
         overrides_by_id[key] = row['markup']
-        if row['check'] != '-':
+        if row['check'] == 'no-ruby':
+            if row['markup'] != entries[key]['text']:
+                raise ValueError(f'Expected plain text for {key}')
+            no_ruby.add(key)
+        elif row['check'] != '-':
             pending.append((key, row['check']))
 if expected:
     raise ValueError(f'Missing reading decisions: {sorted(expected)}')
@@ -259,6 +264,9 @@ for item in review:
             entries[key]['reading_markup'] = markup
         if pattern.sub(r'\1', markup) != base:
             raise ValueError(f'Base text changed for {key}: {markup}')
+        if key in no_ruby:
+            result[key] = {'text': base, 'ruby': []}
+            continue
         ruby = []
         end = 0
         offset = 0
@@ -297,4 +305,4 @@ if REVIEW:
     (REVIEW/'all.json').write_text(json.dumps(review, ensure_ascii=False, indent=2))
     (REVIEW/'entries.json').write_text(json.dumps(entries, ensure_ascii=False, indent=2))
     (REVIEW / 'unresolved.json').write_text(json.dumps(missing, ensure_ascii=False, indent=2))
-print(f'{len(result)}/{len(entries)} annotations, {len(missing)} entries with one or more unresolved characters')
+print(f'{len(result) - len(no_ruby)} annotated, {len(no_ruby)} intentionally plain, {len(missing)} unresolved out of {len(entries)}')

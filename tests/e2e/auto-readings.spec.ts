@@ -72,3 +72,20 @@ test("the p.203 wholesale groups use the confirmed unvoiced reading", async ({ p
     await expect(blank.locator("rt")).toHaveText([first, "といや"]);
   }
 });
+
+test("the corrected p.200 note is searchable and reveals 定穴 without ruby", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "検索", exact: true }).click();
+  const input = page.getByRole("searchbox");
+  await input.fill("定飛");
+  await expect(page.locator(".lookup-hit")).toHaveCount(0);
+  await input.fill("定穴");
+  const match = page.locator(".lookup-hit");
+  await expect(match).toHaveCount(1);
+  await match.click();
+  const term = page.locator('[data-segment-id="jp-kana-001-p200-c66-q10-n01-r02"]');
+  await term.click();
+  await expect(term).toHaveAttribute("aria-pressed", "true");
+  await expect(term).toHaveText("定穴");
+  await expect(term.locator("ruby, rt")).toHaveCount(0);
+});
