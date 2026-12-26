@@ -36,6 +36,7 @@ import type {
 } from "./model";
 import { chapterLabel, hasPhotoReview, isLearningHint, normalizeDataset, parseDataset, validateDataset } from "./dataset";
 import { applyMaterialCorrections } from "./material-corrections";
+import readingChecks from "./reading-checks.generated.json";
 import {
   emptyStudy,
   AUTO_SCROLL_SPEEDS,
@@ -1685,7 +1686,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.4.0 · 教材{" "}
+            日本史の栞 v2.4.1 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>
@@ -1695,7 +1696,7 @@ export default function App() {
           <div className="notice">
             {hasPhotoReview(data) ? (
               <>
-                <b>収録されている全問題を写真と照合済みです</b>
+                <b>問題文を写真と照合しました</b>
                 {data.dataset_version === "0.9" && <p>{data.quality_note}</p>}
               </>
             ) : (
@@ -1709,6 +1710,20 @@ export default function App() {
             {data.pages.length}ページ / {questions.length}問 /{" "}
             {data.answers.length}解答 / {data.tables?.length ?? 0}図表
           </p>
+          {data.dataset_id === "jp-kana-001" && data.dataset_version === "0.9" &&
+            readingChecks.length > 0 && (
+              <details className="reading-checks">
+                <summary>確認待ちのふりがな（{readingChecks.length}か所）</summary>
+                <p>p.160〜247のうち、写真の小さな文字や読み分けに不確かさが残る箇所です。教材の仮の読みを表示しています。自分で編集した読みが優先されます。</p>
+                {readingChecks.map(({ id, label, term, reading, note }) => (
+                  <div className="audit-issue" key={id}>
+                    <span className="muted">{label}</span>
+                    <p><b>{term}</b>　{reading}</p>
+                    <span>確認候補　{note}</span>
+                  </div>
+                ))}
+              </details>
+            )}
           <h3>解析で検出した事項</h3>
           {audit?.errors.map((e, i) => (
             <p className="error" key={i}>

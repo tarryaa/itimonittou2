@@ -885,6 +885,20 @@ strong {
   font-size: 11px;
   padding: 6px 10px;
 }
+.reading-checks {
+  line-height: 1.6;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.reading-checks summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.reading-checks .audit-issue,
+.reading-checks .audit-issue p {
+  font-size: inherit;
+}
 .audit-issue {
   font-size: 11px;
   border-bottom: 1px solid var(--line);

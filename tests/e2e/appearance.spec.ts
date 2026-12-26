@@ -168,9 +168,12 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   expect(backup.state.mistakes).toHaveLength(1);
   expect(backup.dataset.questions).toHaveLength(2484);
   await preferences.getByRole("button", { name: "教材の収録状況・要確認事項" }).click();
-  await expect(page.getByRole("dialog", { name: "教材の収録状況" })).toContainText(
-    "収録されている全問題を写真と照合済みです",
-  );
+  const audit = page.getByRole("dialog", { name: "教材の収録状況" });
+  await expect(audit).toContainText("問題文を写真と照合しました");
+  const checks = audit.locator(".reading-checks");
+  await checks.locator("summary").click();
+  await expect(checks.locator(".audit-issue").first()).toBeVisible();
+  await expect(checks).not.toContainText("二十四組問屋");
   await close(page);
   await page.reload();
   await expect(page.locator(".app-main")).toHaveAttribute("data-reading-font", "gothic");

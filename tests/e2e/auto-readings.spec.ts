@@ -57,3 +57,18 @@ test("the p.57 answer and note use the reviewed historical readings", async ({ p
   await red.click();
   await expect(red.locator("rt")).toHaveText("げんしょう");
 });
+
+test("the p.203 wholesale groups use the confirmed unvoiced reading", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "絞り込み", exact: true }).click();
+  const filters = page.getByRole("dialog");
+  const questionId = "jp-kana-001-p203-c67-q07";
+  await filters.getByRole("searchbox").fill(questionId);
+  await filters.getByRole("button", { name: "この条件で表示" }).click();
+  for (const [sub, first] of [["s01", "とくみ"], ["s02", "にじゅうしくみ"]]) {
+    const blank = page.locator(`[data-blank-id="${questionId}-${sub}-b01"] .blank`);
+    await expect(blank.locator("rt").first()).toBeHidden();
+    await blank.click();
+    await expect(blank.locator("rt")).toHaveText([first, "といや"]);
+  }
+});

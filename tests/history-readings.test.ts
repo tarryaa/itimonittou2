@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { applyAutoReadings, getAutoReading } from "../src/auto-readings";
+import checks from "../src/reading-checks.generated.json";
 import readings from "../src/readings.generated.json";
 import { parseMarkup } from "../src/text-markup";
 
@@ -29,6 +31,25 @@ describe("historical readings in the shipped dataset", () => {
     ["p135-c42-q17-s02-b01", "畠山義就", ["はたけやまよしなり"]],
     ["p137-c43-q02-b01", "明", ["みん"]],
     ["p139-c44-q08-b01", "三浦の乱", ["さんぽ", "らん"]],
+    ["p165-c53-q19-s02-b02", "天正の石直し", ["てんしょう", "こくなお"]],
+    ["p169-c55-q02-n01-r06", "平城", ["ひらじろ"]],
+    ["p173-c56-q07-r08", "旗本知行地", ["はたもと", "ちぎょうち"]],
+    ["p174-c56-q16-b01", "寺社奉行・町奉行・勘定奉行", ["じしゃぶぎょう", "まちぶぎょう", "かんじょうぶぎょう"]],
+    ["p179-c58-q05-b01", "徳川和子", ["とくがわ", "まさこ"]],
+    ["p189-c61-q15-b01", "定高貿易仕法", ["さだめだか", "ぼうえき", "しほう"]],
+    ["p191-c63-q04-b01", "末期養子", ["まつご", "ようし"]],
+    ["p192-c63-q13-r02", "忠孝", ["ちゅうこう"]],
+    ["p192-c63-q18-b02", "安井算哲（渋川春海）", ["やすい", "さんてつ", "しぶかわ", "はるみ"]],
+    ["p195-c64-q13-s01-r06", "〆粕", ["しめ", "かす"]],
+    ["p198-c66-q01-s01-b01", "中山", ["なかせん"]],
+    ["p203-c67-q07-s01-b01", "十組問屋", ["とくみ", "といや"]],
+    ["p203-c67-q07-s02-b01", "二十四組問屋", ["にじゅうしくみ", "といや"]],
+    ["p206-c68-q12-b01", "知行合一", ["ちこう", "ごういつ"]],
+    ["p207-c68-q21-b01", "渋川春海（安井算哲）", ["しぶかわ", "はるみ", "やすい", "さんてつ"]],
+    ["p210-c70-q02-b01", "足高の制", ["たしだか", "せい"]],
+    ["p230-c77-q10-b02", "蛮書和解御用", ["ばんしょ", "わげ", "ごよう"]],
+    ["p241-c81-q10-r02", "三条実美", ["さんじょう", "さねとみ"]],
+    ["p243-c82-q10-s01-b01", "総裁・議定・参与", ["そうさい", "ぎじょう", "さんよ"]],
   ])("uses the reading for the historical context in %s", (id, text, expected) => {
     expect(getAutoReading(`jp-kana-001-${id}`, text)?.ruby.map((span) => span.reading))
       .toEqual(expected);
@@ -42,13 +63,52 @@ describe("historical readings in the shipped dataset", () => {
     expect(applyAutoReadings(nodes, reading!)).toEqual(nodes);
   });
 
+  it("ships every reading and review note from the pp.160–247 list", () => {
+    const source = readFileSync(new URL("../scripts/readings-p160-p247.tsv", import.meta.url), "utf8");
+    const rows = source.trimEnd().split(/\r?\n/).slice(1);
+    const decisions = new Map(rows.map((line) => {
+      const [id, note, markup] = line.split("\t");
+      return [id, { note, markup }];
+    }));
+    const shipped = Object.entries(readings).filter(([id]) => {
+      const page = Number(id.match(/-p(\d+)-/)?.[1]);
+      return page >= 160 && page <= 247;
+    });
+    expect(decisions.size).toBe(2065);
+    expect(rows.length).toBe(decisions.size);
+    expect(shipped.length).toBe(decisions.size);
+    for (const [id, entry] of shipped) {
+      const markup = entry.ruby.reduceRight(
+        (text, { start, end, reading }) =>
+          text.slice(0, start) + "{" + text.slice(start, end) + "|" + reading + "}" + text.slice(end),
+        entry.text,
+      );
+      expect(decisions.get(id)?.markup, id).toBe(markup);
+    }
+    expect(checks.map(({ id, note }) => [id, note])).toEqual(
+      [...decisions].filter(([, row]) => row.note !== "-").map(([id, row]) => [id, row.note]),
+    );
+  });
+
+  it("keeps provisional readings in sync with the displayed text", () => {
+    expect(new Set(checks.map(({ id }) => id)).size).toBe(checks.length);
+    for (const { id, term, reading } of checks) {
+      const entry = getAutoReading(id, term)!;
+      const pronunciation = entry.ruby.reduceRight(
+        (text, span) => text.slice(0, span.start) + span.reading + text.slice(span.end), term,
+      );
+      expect(pronunciation).toBe(reading);
+      expect(term).not.toMatch(/徳川和子|渋川春海|十組問屋|二十四組問屋/);
+    }
+  });
+
   it("only annotates non-overlapping kanji ranges with hiragana", () => {
     for (const [id, { text, ruby }] of Object.entries(readings)) {
       let end = 0;
       for (const span of ruby) {
         if (
           span.start < end || span.end <= span.start || span.end > text.length ||
-          !/^[\p{Script=Han}々]+$/u.test(text.slice(span.start, span.end)) ||
+          !/^[\p{Script=Han}々〆]+$/u.test(text.slice(span.start, span.end)) ||
           !/^[ぁ-ゖー]+$/u.test(span.reading)
         ) throw new Error(`Invalid reading range for ${id} (${text})`);
         end = span.end;

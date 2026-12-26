@@ -1,5 +1,6 @@
 """Build offline ruby spans from the Sudachi draft and reviewed history readings."""
 import argparse
+import csv
 import json
 import re
 from pathlib import Path
@@ -30,7 +31,7 @@ for collection, replacements in corrections['changes'].items():
 analyzer = dictionary.Dictionary().tokenizer()
 
 def kanji(char):
-    return char == '々' or '\u3400' <= char <= '\u9fff' or '\uf900' <= char <= '\ufaff' or '\U00020000' <= char <= '\U0002ffff'
+    return char in '々〆' or '\u3400' <= char <= '\u9fff' or '\uf900' <= char <= '\ufaff' or '\U00020000' <= char <= '\U0002ffff'
 
 def hira(text):
     return ''.join(chr(ord(c) - 0x60) if '\u30a1' <= c <= '\u30f6' else c for c in text)
@@ -166,10 +167,6 @@ for number, (text, items) in enumerate(sorted(groups.items(), key=lambda pair: m
 # Corrections use exact spelling and optional segment-specific context.
 overrides = json.loads((ROOT / 'scripts/readings-overrides.json').read_text())
 overrides_by_id = {
-    'jp-kana-001-p171-c55-q21-b03': '{小|こう}',  # 小歌
-    'jp-kana-001-p188-c61-q13-b01': '{清|しん}',
-    'jp-kana-001-p203-c67-q10-b01': '{神田|かんだ}',
-    'jp-kana-001-p210-c70-q01-s01-b02': '{米|こめ}',  # 米公方
     'jp-kana-001-p018-c03-q04-s02-n01-r02': '{土|ど}',  # 土器
     'jp-kana-001-p019-c03-q07-r01': '{稲|いな}',  # 稲作
     'jp-kana-001-p019-c03-q07-s01-r01': '{畑|はた}',  # 畑作
@@ -231,6 +228,22 @@ overrides_by_id = {
     'jp-kana-001-p094-c29-q05-n01-photo-r30': '{大|たい}',  # 大西洋
     'jp-kana-001-p094-c29-q05-n01-photo-r32': '{大|おお}',  # 大伴氏
 }
+# Keep readings scoped to the printed occurrence. For example, 中山 is
+# followed by 道 outside the answer box. Do not re-tokenize that box in isolation.
+pending = []
+expected = {key for key, item in entries.items() if 160 <= item['page'] <= 247}
+with (ROOT / 'scripts/readings-p160-p247.tsv').open(encoding='utf-8') as file:
+    for row in csv.DictReader(file, delimiter='\t'):
+        key = row['segment_id']
+        if key not in expected or key in overrides_by_id:
+            raise ValueError(f'Unexpected or duplicate reading: {key}')
+        expected.remove(key)
+        overrides_by_id[key] = row['markup']
+        if row['check'] != '-':
+            pending.append((key, row['check']))
+if expected:
+    raise ValueError(f'Missing reading decisions: {sorted(expected)}')
+
 unknown_terms = overrides.keys() - groups.keys()
 unknown_ids = overrides_by_id.keys() - entries.keys()
 if unknown_terms or unknown_ids:
@@ -263,6 +276,22 @@ for item in review:
             result[key] = {'text': base, 'ruby': ruby}
         if any(kanji(char) and index not in covered for index, char in enumerate(base)):
             missing.append((key, base, markup))
+if any(160 <= entries[key]['page'] <= 247 for key, _, _ in missing):
+    raise ValueError(f'Incomplete readings on pp.160–247: {missing}')
+
+# Use the same decisions for the in-app review list and the learning cards.
+checks = []
+for key, note in pending:
+    entry = entries[key]
+    question = re.search(r'-q(\d+)(?:-s(\d+))?', key)
+    label = f"p.{entry['page']} 問{int(question[1])}"
+    if question[2]:
+        label += chr(0x2460 + int(question[2]) - 1)
+    if '-n' in key:
+        label += ' 補足'
+    reading = pattern.sub(r'\2', overrides_by_id[key])
+    checks.append({'id': key, 'label': label, 'term': entry['text'], 'reading': reading, 'note': note})
+(ROOT / 'src/reading-checks.generated.json').write_text(json.dumps(checks, ensure_ascii=False, indent=2) + '\n')
 (ROOT / 'src/readings.generated.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')) + '\n')
 if REVIEW:
     (REVIEW/'all.json').write_text(json.dumps(review, ensure_ascii=False, indent=2))
