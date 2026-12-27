@@ -509,6 +509,34 @@ describe("diagram ownership and import robustness", () => {
       .toBe("jp-kana-001-p265-c88-q11");
     expect(added.at(-1)?.answers[0].text).toBe("日比谷焼打ち事件");
   });
+  it("keeps the reviewed wording and answer boundaries on pp.379, 400 and 402", () => {
+    const reviewed = applyMaterialCorrections(raw);
+    expect(applyMaterialCorrections(reviewed)).toBe(reviewed);
+    const questions = normalizeDataset(reviewed);
+    for (const [suffix, answer, fill, phrase] of [
+      ["p379-c126-q16-s02", "極東", "極東", "在日アメリカ軍の極東および"],
+      ["p400-c131x-q06", "文化大革命", "文化大革命", "中国の思想・奪権運動を文化大革命という。"],
+      ["p402-c131x-q20", "マルタ島会談", "マルタ島", "1989年のマルタ島会談によって"],
+    ]) {
+      const id = "jp-kana-001-" + suffix;
+      const q = questions.find((item) => item.id === id)!;
+      expect(q.answers[0]).toMatchObject({
+        id: id + "-a01", blank_id: id + "-b01", text: answer, fill_text: fill,
+      });
+      const sentence = q.source.segments.map((segment) =>
+        segment.type === "blank" ? q.answers[0].fill_text : segment.text,
+      ).join("");
+      expect(sentence).toContain(phrase);
+    }
+  });
+  it("preserves a locally edited answer when updating the source book", () => {
+    const id = "jp-kana-001-p379-c126-q16-s02-a01";
+    const answers = raw.answers.map((a) => a.id === id ? { ...a, text: "自分の解答" } : a);
+    const reviewed = applyMaterialCorrections({ ...raw, answers });
+    expect(reviewed.answers.find((a) => a.id === id)?.text).toBe("自分の解答");
+    expect(reviewed.answers.find((a) => a.id.endsWith("p402-c131x-q20-a01"))?.text)
+      .toBe("マルタ島会談");
+  });
   it("uses the p.276 close-up and leaves each answer in its original slot", () => {
     const question = normalizeDataset(applyMaterialCorrections(raw))
       .find((q) => q.id.endsWith("p276-c92-q04-s01"))!;

@@ -89,3 +89,20 @@ test("the corrected p.200 note is searchable and reveals 定穴 without ruby", a
   await expect(term).toHaveText("定穴");
   await expect(term.locator("ruby, rt")).toHaveCount(0);
 });
+
+test("reviewed readings retain katakana in blanks and red terms", async ({ page }) => {
+  await page.goto("/");
+  for (const [question, selector, readings] of [
+    ["p313-c106-q07-s03", ".blank", ["かんやひょう", "コンス"]],
+    ["p346-c116-q11", '[data-segment-id$="-q11-r01"]', ["タンクー", "ていせん", "きょうてい"]],
+  ] as const) {
+    const id = "jp-kana-001-" + question;
+    await page.getByRole("button", { name: /^絞り込み/ }).click();
+    const filters = page.getByRole("dialog");
+    await filters.getByRole("searchbox").fill(id);
+    await filters.getByRole("button", { name: "この条件で表示" }).click();
+    const term = page.locator(`[data-qid="${id}"]`).locator(selector);
+    await term.click();
+    await expect(term.locator("rt")).toHaveText([...readings]);
+  }
+});

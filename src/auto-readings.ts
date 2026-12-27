@@ -14,7 +14,7 @@ export interface AutoReading {
 
 const readings = generatedReadings as Record<string, AutoReading>;
 const kanjiOnly = /^[\p{Script=Han}々〆]+$/u;
-const hiraganaOnly = /^[\p{Script=Hiragana}ー]+$/u;
+const kanaOnly = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u;
 
 /** User text must still have the original base spelling. Formatting and manual
  * ruby are allowed, but a changed word never receives a stale generated reading. */
@@ -48,7 +48,7 @@ export function applyAutoReadings(
         span.end > span.start &&
         span.end <= entry.text.length &&
         kanjiOnly.test(entry.text.slice(span.start, span.end)) &&
-        hiraganaOnly.test(span.reading.normalize("NFC")),
+        kanaOnly.test(span.reading.normalize("NFC")),
     )
     .sort((a, b) => a.start - b.start);
   if (!spans.length) return nodes;

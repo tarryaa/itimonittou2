@@ -263108,6 +263108,414 @@
             }
           ]
         }
+      },
+      {
+        "before": {
+          "id": "jp-kana-001-p379-c126-q16-s02",
+          "page_id": "jp-kana-001-p379",
+          "kind": "subquestion",
+          "chapter_number": 126,
+          "printed_number": "2",
+          "parent_id": "jp-kana-001-p379-c126-q16",
+          "parent_printed_number": "16",
+          "order": 2,
+          "importance_stars": null,
+          "answer_ids": [
+            "jp-kana-001-p379-c126-q16-s02-a01"
+          ],
+          "notes": [],
+          "review_status": "photo_compared",
+          "source_label": "明治大",
+          "segments": [
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t01",
+              "type": "text",
+              "text": "日米相互協力及び安全保障条約では、在日アメリカ軍の"
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-b01",
+              "type": "blank",
+              "stars": 1,
+              "answer_id": "jp-kana-001-p379-c126-q16-s02-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t03",
+              "type": "text",
+              "text": "および日本における軍事行動に関する"
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-r04",
+              "type": "red_text",
+              "text": "事前協議",
+              "style": {
+                "color": "red",
+                "underline": true
+              }
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t05",
+              "type": "text",
+              "text": "制などが規定されアメリカの日本"
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-r06",
+              "type": "red_text",
+              "text": "防衛義務",
+              "style": {
+                "color": "red",
+                "underline": true
+              }
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t07",
+              "type": "text",
+              "text": "が明文化された。"
+            }
+          ]
+        },
+        "after": {
+          "id": "jp-kana-001-p379-c126-q16-s02",
+          "page_id": "jp-kana-001-p379",
+          "kind": "subquestion",
+          "chapter_number": 126,
+          "printed_number": "2",
+          "parent_id": "jp-kana-001-p379-c126-q16",
+          "parent_printed_number": "16",
+          "order": 2,
+          "importance_stars": null,
+          "answer_ids": [
+            "jp-kana-001-p379-c126-q16-s02-a01"
+          ],
+          "notes": [],
+          "review_status": "photo_compared",
+          "source_label": "明治大",
+          "segments": [
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t01",
+              "type": "text",
+              "text": "日米相互協力及び安全保障条約では、在日アメリカ軍の"
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-b01",
+              "type": "blank",
+              "stars": 1,
+              "answer_id": "jp-kana-001-p379-c126-q16-s02-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t03",
+              "type": "text",
+              "text": "および日本における軍事行動に関する"
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-r04",
+              "type": "red_text",
+              "text": "事前協議",
+              "style": {
+                "color": "red",
+                "underline": true
+              }
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t05",
+              "type": "text",
+              "text": "制などが規定されアメリカの日本"
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-r06",
+              "type": "red_text",
+              "text": "防衛義務",
+              "style": {
+                "color": "red",
+                "underline": true
+              }
+            },
+            {
+              "id": "jp-kana-001-p379-c126-q16-s02-t07",
+              "type": "text",
+              "text": "が明文化された。"
+            }
+          ]
+        }
+      },
+      {
+        "before": {
+          "id": "jp-kana-001-p400-c131x-q06",
+          "page_id": "jp-kana-001-p400",
+          "kind": "question",
+          "chapter_number": 131.5,
+          "printed_number": "6",
+          "parent_id": null,
+          "parent_printed_number": null,
+          "order": 6,
+          "importance_stars": 2,
+          "answer_ids": [
+            "jp-kana-001-p400-c131x-q06-a01"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p400-c131x-q06-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p400-c131x-q06-n01-t01",
+                  "type": "text",
+                  "text": "社会主義を資本主義に変えようとする国家主席の劉少奇らを毛沢東らが批判・攻撃し、争いが中国全土に広がった。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "中央大",
+          "chapter_label": "補足",
+          "segments": [
+            {
+              "id": "jp-kana-001-p400-c131x-q06-t01",
+              "type": "text",
+              "text": "1966〜68年に激化した、10年間に及ぶ中国の思想・覇権運動を"
+            },
+            {
+              "id": "jp-kana-001-p400-c131x-q06-b01",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p400-c131x-q06-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p400-c131x-q06-t03",
+              "type": "text",
+              "text": "という。"
+            }
+          ]
+        },
+        "after": {
+          "id": "jp-kana-001-p400-c131x-q06",
+          "page_id": "jp-kana-001-p400",
+          "kind": "question",
+          "chapter_number": 131.5,
+          "printed_number": "6",
+          "parent_id": null,
+          "parent_printed_number": null,
+          "order": 6,
+          "importance_stars": 2,
+          "answer_ids": [
+            "jp-kana-001-p400-c131x-q06-a01"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p400-c131x-q06-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p400-c131x-q06-n01-t01",
+                  "type": "text",
+                  "text": "社会主義を資本主義に変えようとする国家主席の劉少奇らを毛沢東らが批判・攻撃し、争いが中国全土に広がった。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "中央大",
+          "chapter_label": "補足",
+          "segments": [
+            {
+              "id": "jp-kana-001-p400-c131x-q06-t01",
+              "type": "text",
+              "text": "1966〜68年に激化した、10年間に及ぶ中国の思想・奪権運動を"
+            },
+            {
+              "id": "jp-kana-001-p400-c131x-q06-b01",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p400-c131x-q06-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p400-c131x-q06-t03",
+              "type": "text",
+              "text": "という。"
+            }
+          ]
+        }
+      },
+      {
+        "before": {
+          "id": "jp-kana-001-p402-c131x-q20",
+          "page_id": "jp-kana-001-p402",
+          "kind": "question",
+          "chapter_number": 131.5,
+          "printed_number": "20",
+          "parent_id": null,
+          "parent_printed_number": null,
+          "order": 20,
+          "importance_stars": 1,
+          "answer_ids": [
+            "jp-kana-001-p402-c131x-q20-a01"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p402-c131x-q20-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-t01",
+                  "type": "text",
+                  "text": "1991年12月には"
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-r02",
+                  "type": "red_text",
+                  "text": "ソヴィエト連邦",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-t03",
+                  "type": "text",
+                  "text": "が崩壊した（"
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-r04",
+                  "type": "red_text",
+                  "text": "ソ連邦解体",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-t05",
+                  "type": "text",
+                  "text": "）。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "南山大",
+          "chapter_label": "補足",
+          "segments": [
+            {
+              "id": "jp-kana-001-p402-c131x-q20-t01",
+              "type": "text",
+              "text": "1989年の"
+            },
+            {
+              "id": "jp-kana-001-p402-c131x-q20-b01",
+              "type": "blank",
+              "stars": 1,
+              "answer_id": "jp-kana-001-p402-c131x-q20-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p402-c131x-q20-t03",
+              "type": "text",
+              "text": "会談によってブッシュとゴルバチョフによる米ソ首脳会談が行われ、東西冷戦は終結した。"
+            }
+          ]
+        },
+        "after": {
+          "id": "jp-kana-001-p402-c131x-q20",
+          "page_id": "jp-kana-001-p402",
+          "kind": "question",
+          "chapter_number": 131.5,
+          "printed_number": "20",
+          "parent_id": null,
+          "parent_printed_number": null,
+          "order": 20,
+          "importance_stars": 1,
+          "answer_ids": [
+            "jp-kana-001-p402-c131x-q20-a01"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p402-c131x-q20-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-t01",
+                  "type": "text",
+                  "text": "1991年12月には"
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-r02",
+                  "type": "red_text",
+                  "text": "ソヴィエト連邦",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-t03",
+                  "type": "text",
+                  "text": "が崩壊した（"
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-r04",
+                  "type": "red_text",
+                  "text": "ソ連邦解体",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p402-c131x-q20-n01-t05",
+                  "type": "text",
+                  "text": "）。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "南山大",
+          "chapter_label": "補足",
+          "segments": [
+            {
+              "id": "jp-kana-001-p402-c131x-q20-t01",
+              "type": "text",
+              "text": "1989年の"
+            },
+            {
+              "id": "jp-kana-001-p402-c131x-q20-b01",
+              "type": "blank",
+              "stars": 1,
+              "answer_id": "jp-kana-001-p402-c131x-q20-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p402-c131x-q20-t03",
+              "type": "text",
+              "text": "会談によってブッシュとゴルバチョフによる米ソ首脳会談が行われ、東西冷戦は終結した。"
+            }
+          ]
+        }
       }
     ],
     "answers": [
@@ -278018,6 +278426,54 @@
           "blank_id": "jp-kana-001-p247-c82x-q13-b01",
           "text": "資本主義",
           "fill_text": "資本",
+          "display_order": 1,
+          "style": {
+            "color": "red"
+          }
+        }
+      },
+      {
+        "before": {
+          "id": "jp-kana-001-p379-c126-q16-s02-a01",
+          "question_id": "jp-kana-001-p379-c126-q16-s02",
+          "blank_id": "jp-kana-001-p379-c126-q16-s02-b01",
+          "text": "駐留",
+          "fill_text": "駐留",
+          "display_order": 1,
+          "style": {
+            "color": "red"
+          }
+        },
+        "after": {
+          "id": "jp-kana-001-p379-c126-q16-s02-a01",
+          "question_id": "jp-kana-001-p379-c126-q16-s02",
+          "blank_id": "jp-kana-001-p379-c126-q16-s02-b01",
+          "text": "極東",
+          "fill_text": "極東",
+          "display_order": 1,
+          "style": {
+            "color": "red"
+          }
+        }
+      },
+      {
+        "before": {
+          "id": "jp-kana-001-p402-c131x-q20-a01",
+          "question_id": "jp-kana-001-p402-c131x-q20",
+          "blank_id": "jp-kana-001-p402-c131x-q20-b01",
+          "text": "マルタ会談",
+          "fill_text": "マルタ",
+          "display_order": 1,
+          "style": {
+            "color": "red"
+          }
+        },
+        "after": {
+          "id": "jp-kana-001-p402-c131x-q20-a01",
+          "question_id": "jp-kana-001-p402-c131x-q20",
+          "blank_id": "jp-kana-001-p402-c131x-q20-b01",
+          "text": "マルタ島会談",
+          "fill_text": "マルタ島",
           "display_order": 1,
           "style": {
             "color": "red"

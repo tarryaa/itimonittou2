@@ -171,8 +171,8 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   const audit = page.getByRole("dialog", { name: "教材の収録状況" });
   await expect(audit).toContainText("問題文を写真と照合しました");
   await expect(audit).toContainText("p.282〜402");
-  await audit.locator(".reading-checks summary").click();
-  await expect(audit.locator(".reading-checks")).toContainText("p.286 問13");
+  await expect(audit).toContainText("確認待ちのふりがなはありません。");
+  await expect(audit.locator(".reading-checks")).toHaveCount(0);
   await close(page);
   await page.reload();
   await expect(page.locator(".app-main")).toHaveAttribute("data-reading-font", "gothic");

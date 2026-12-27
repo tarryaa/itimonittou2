@@ -274,7 +274,7 @@ for item in review:
         covered = set()
         for match in pattern.finditer(markup):
             spelling, reading = match.groups()
-            if not all(map(kanji, spelling)) or not re.fullmatch('[ぁ-ゖー]+', reading):
+            if not all(map(kanji, spelling)) or not re.fullmatch('[ぁ-ゖァ-ヺー]+', reading):
                 raise ValueError(f'Invalid ruby for {key}: {match.group()}')
             offset += len(markup[end:match.start()])
             covered.update(range(offset, offset + len(spelling)))
