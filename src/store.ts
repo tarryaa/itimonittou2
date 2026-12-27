@@ -291,7 +291,7 @@ export function appendPublishedChapters(current: Dataset, published?: Dataset): 
       ? published.sources.filter((s) => s.id?.startsWith("photo-p"))
       : [],
   });
-  if (current.dataset_version === "0.8-draft" || current.dataset_version === "0.9") {
+  if (current.dataset_version === "0.8-draft" || current.dataset_version === "0.9" || current.dataset_version === "0.10") {
     dataset.dataset_version = published.dataset_version;
     dataset.quality_note = published.quality_note;
     dataset.extraction_summary = published.extraction_summary;

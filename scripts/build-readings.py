@@ -31,7 +31,7 @@ for collection, replacements in corrections['changes'].items():
 analyzer = dictionary.Dictionary().tokenizer()
 
 def kanji(char):
-    return char in '々〆' or '\u3400' <= char <= '\u9fff' or '\uf900' <= char <= '\ufaff' or '\U00020000' <= char <= '\U0002ffff'
+    return char in '々〆〇' or '\u3400' <= char <= '\u9fff' or '\uf900' <= char <= '\ufaff' or '\U00020000' <= char <= '\U0002ffff'
 
 def hira(text):
     return ''.join(chr(ord(c) - 0x60) if '\u30a1' <= c <= '\u30f6' else c for c in text)
@@ -232,7 +232,7 @@ overrides_by_id = {
 # followed by 道 outside the answer box. Do not re-tokenize that box in isolation.
 pending = []
 no_ruby = set()
-for start_page, end_page in [(160, 247), (250, 281)]:
+for start_page, end_page in [(160, 247), (250, 281), (282, 402)]:
     expected = {key for key, item in entries.items() if start_page <= item['page'] <= end_page}
     with (ROOT / f'scripts/readings-p{start_page}-p{end_page}.tsv').open(encoding='utf-8') as file:
         for row in csv.DictReader(file, delimiter='\t'):

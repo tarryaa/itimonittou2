@@ -22,14 +22,14 @@ describe("lossless source dataset", () => {
     const check = validateDataset(raw);
     expect(check.errors).toEqual([]);
     expect(check.stats).toMatchObject({
-      pages: 264,
-      questions: 2799,
-      mainQuestions: 1746,
-      subquestions: 1053,
-      answers: 3807,
-      blanks: 3807,
-      tables: 34,
-      notes: 1056,
+      pages: 385,
+      questions: 4073,
+      mainQuestions: 2663,
+      subquestions: 1410,
+      answers: 5368,
+      blanks: 5368,
+      tables: 45,
+      notes: 1673,
       reviewIssues: 158,
       missingPages: 6,
     });
@@ -455,7 +455,7 @@ describe("diagram ownership and import robustness", () => {
   it("continues through the two history supplements in print order", () => {
     const all = normalizeDataset(applyMaterialCorrections(raw));
     const added = all.filter((q) => q.pageNumber >= 160 && q.pageNumber <= 247);
-    expect(all).toHaveLength(2810);
+    expect(all).toHaveLength(4084);
     expect(added).toHaveLength(977);
     expect(added.flatMap((q) => q.answers)).toHaveLength(1266);
     expect(added[0].id).toBe("jp-kana-001-p160-c51-q01");
@@ -508,6 +508,51 @@ describe("diagram ownership and import robustness", () => {
     expect(added.find((q) => q.id.endsWith("p266-c88-q11-s01"))?.source.parent_id)
       .toBe("jp-kana-001-p265-c88-q11");
     expect(added.at(-1)?.answers[0].text).toBe("日比谷焼打ち事件");
+  });
+  it("uses the p.276 close-up and leaves each answer in its original slot", () => {
+    const question = normalizeDataset(applyMaterialCorrections(raw))
+      .find((q) => q.id.endsWith("p276-c92-q04-s01"))!;
+    const text = question.source.segments.map((s) =>
+      s.type === "blank" ? question.answers.find((a) => a.id === s.answer_id)?.fill_text : s.text,
+    ).join("");
+    expect(text).toBe("憲政党の大隈内閣は、文部大臣尾崎行雄の共和演説事件を契機に分裂状態に陥り崩壊した。");
+  });
+  it("keeps pp.282–402, including the four supplements and cross-page branches, in print order", () => {
+    const added = normalizeDataset(applyMaterialCorrections(raw)).filter((q) => q.pageNumber >= 282);
+    expect(added).toHaveLength(1274);
+    expect([...new Set(added.map((q) => q.pageNumber))]).toEqual(
+      Array.from({ length: 121 }, (_, i) => i + 282),
+    );
+    expect(added.flatMap((q) => q.answers)).toHaveLength(1561);
+    expect(added.flatMap((q) => q.source.notes)).toHaveLength(617);
+    expect(added.flatMap((q) => q.tables.map(() => q.pageNumber))).toEqual(
+      [287, 300, 312, 321, 339, 345, 349, 361, 366, 378, 393],
+    );
+    const chapters = [...new Set(added.map((q) => q.source.chapter_number))];
+    const counts = [
+      25, 25, 23, 22, 17, 16, 22, 15, 8, 30, 24, 20, 13, 23,
+      17, 20, 18, 16, 18, 22, 13, 23, 22, 23, 31, 32, 31, 7,
+      17, 15, 11, 19, 22, 31, 23, 30, 45, 23, 24, 29, 27, 25,
+    ];
+    expect(chapters.filter(Number.isInteger)).toEqual(Array.from({ length: 38 }, (_, i) => i + 94));
+    expect(chapters.filter((n) => !Number.isInteger(n))).toEqual([104.5, 112.5, 119.5, 131.5]);
+    chapters.forEach((chapter, i) => {
+      const rows = added.filter((q) => q.source.chapter_number === chapter);
+      const parents = rows.filter((q) => !q.source.parent_id);
+      expect(parents.map((q) => Number(q.source.printed_number))).toEqual(
+        Array.from({ length: counts[i] }, (_, j) => j + 1),
+      );
+      parents.forEach((parent) => {
+        rows.filter((q) => q.source.parent_id === parent.id).forEach((branch, j) => {
+          expect(branch.source.printed_number).toBe(String(j + 1));
+          expect(branch.order).toBe(parent.order + j + 1);
+        });
+      });
+    });
+    expect(added.find((q) => q.id.endsWith("p352-c117-q23-s01"))?.source.parent_id)
+      .toBe("jp-kana-001-p351-c117-q23");
+    expect(added.at(-1)?.id).toBe("jp-kana-001-p402-c131x-q25");
+    expect(added.at(-1)?.answers[0].text).toBe("IS（イスラム国）");
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

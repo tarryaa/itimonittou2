@@ -331,7 +331,7 @@ test("leaving keyword search restores the question and offset from before search
   await sameAnchor(third, before);
   await expect(page.locator(".questions")).toHaveAttribute(
     "data-question-count",
-    "2810",
+    "4084",
   );
 });
 
@@ -417,12 +417,12 @@ test("both hiding levels collapse the question while retaining exact mistake eve
     await expect(card(page)).toHaveCount(0);
     await expect(page.locator(".questions")).toHaveAttribute(
       "data-question-count",
-      "2809",
+      "4083",
     );
     await page.reload();
     await expect(page.locator(".questions")).toHaveAttribute(
       "data-question-count",
-      "2809",
+      "4083",
     );
     const hiddenBackup = await backup(page);
     expect(hiddenBackup.state.study.hidden[firstId]).toBe(level);
@@ -456,7 +456,7 @@ test("both hiding levels collapse the question while retaining exact mistake eve
     await close(page);
     await expect(page.locator(".questions")).toHaveAttribute(
       "data-question-count",
-      "2810",
+      "4084",
     );
     await expect(
       card(page).getByRole("button", { name: "間違い履歴を開く", exact: true }),

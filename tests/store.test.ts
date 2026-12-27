@@ -89,7 +89,7 @@ describe("backup protection and persistence", () => {
     expect(loaded.state.edits).toEqual(legacy.edits);
     expect(loaded.state.mistakes.filter((event) => event.questionId === legacy.mistakes[0].questionId)).toHaveLength(1);
   });
-  it("roundtrips reveal rules, annotations and search return through restart, restore and undo", async () => {
+  it("roundtrips reveal rules, annotations and search return through restart, restore and undo", { timeout: 15000 }, async () => {
     const state = personalized();
     await saveState(state);
     const loaded = await loadAppData(original);
@@ -333,21 +333,26 @@ describe("safe dataset imports", () => {
     expect(updated.state.mistakes).toEqual(state.mistakes);
     expect(updated.state.position).toEqual(state.position);
     expect(appendPublishedChapters(updated.dataset, original)).toBe(updated.dataset);
-    expect((await loadAppData(legacy)).dataset.questions).toHaveLength(2799);
+    expect((await loadAppData(legacy)).dataset.questions).toHaveLength(4073);
   });
-  it("upgrades a saved 0.9 book once while retaining progress at the end of Edo", async () => {
+  it.each([
+    ["0.9", 232, 2473, 3358, 31, 116, 82, "jp-kana-001-p247-c82x-q13-s01"],
+    ["0.10", 264, 2799, 3807, 34, 132, 93, "jp-kana-001-p281-c93-q25"],
+  ] as const)("upgrades a saved %s book once while retaining progress at its end", async (
+    version, pages, questions, answers, tables, sources, chapter, id,
+  ) => {
     const legacy: Dataset = {
       ...original,
-      dataset_version: "0.9",
-      pages: original.pages.slice(0, 232),
-      questions: original.questions.slice(0, 2473),
-      answers: original.answers.slice(0, 3358),
-      tables: original.tables?.slice(0, 31),
-      sources: Array.isArray(original.sources) ? original.sources.slice(0, 116) : [],
+      dataset_version: version,
+      pages: original.pages.slice(0, pages),
+      questions: original.questions.slice(0, questions),
+      answers: original.answers.slice(0, answers),
+      tables: original.tables?.slice(0, tables),
+      sources: Array.isArray(original.sources) ? original.sources.slice(0, sources) : [],
     };
     const state = personalized();
-    state.position = { id: "jp-kana-001-p247-c82x-q13-s01", offset: -12 };
-    state.study!.chapterStars = { 82: 3 };
+    state.position = { id, offset: -12 };
+    state.study!.chapterStars = { [chapter]: 3 };
     await restoreBackup(exportBackup(legacy, state));
     const { dataset, state: saved } = await loadAppData(original);
     expect(dataset.dataset_version).toBe(original.dataset_version);
@@ -356,7 +361,7 @@ describe("safe dataset imports", () => {
     expect(dataset.tables).toEqual(original.tables);
     expect(dataset.sources).toEqual(original.sources);
     expect(saved.position).toEqual(state.position);
-    expect(saved.study?.chapterStars).toEqual({ 82: 3 });
+    expect(saved.study?.chapterStars).toEqual({ [chapter]: 3 });
     expect(saved.edits).toEqual(state.edits);
     expect(saved.mistakes).toEqual(state.mistakes);
     expect(saved.filters).toEqual(state.filters);

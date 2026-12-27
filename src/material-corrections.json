@@ -262862,6 +262862,252 @@
             }
           ]
         }
+      },
+      {
+        "before": {
+          "id": "jp-kana-001-p276-c92-q04-s01",
+          "page_id": "jp-kana-001-p276",
+          "kind": "subquestion",
+          "chapter_number": 92,
+          "printed_number": "1",
+          "parent_id": "jp-kana-001-p276-c92-q04",
+          "parent_printed_number": "4",
+          "order": 1,
+          "importance_stars": null,
+          "answer_ids": [
+            "jp-kana-001-p276-c92-q04-s01-a01",
+            "jp-kana-001-p276-c92-q04-s01-a02"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n01-t01",
+                  "type": "text",
+                  "text": "仮に、元首を人民が選ぶ"
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n01-r02",
+                  "type": "red_text",
+                  "text": "共和",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n01-t03",
+                  "type": "text",
+                  "text": "政治が行われるとしたら、三井・三菱が大統領候補となろう、という金権政治への批判を意図した発言が不敬と見なされ、憲政党内外からの攻撃を招いた。"
+                }
+              ]
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-n02",
+              "order": 2,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n02-t01",
+                  "type": "text",
+                  "text": "後任の文部大臣には、"
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n02-r02",
+                  "type": "red_text",
+                  "text": "犬養毅",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n02-t03",
+                  "type": "text",
+                  "text": "が就任した。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "中央大",
+          "segments": [
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t01",
+              "type": "text",
+              "text": "憲政党の大隈内閣は、"
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-r02",
+              "type": "red_text",
+              "text": "文部",
+              "style": {
+                "color": "red",
+                "underline": true
+              }
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t03",
+              "type": "text",
+              "text": "大臣"
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-b01",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p276-c92-q04-s01-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t05",
+              "type": "text",
+              "text": "の"
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-b02",
+              "type": "blank",
+              "stars": 1,
+              "answer_id": "jp-kana-001-p276-c92-q04-s01-a02",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t07",
+              "type": "text",
+              "text": "事件を契機に、発足後4か月で崩壊した。"
+            }
+          ]
+        },
+        "after": {
+          "id": "jp-kana-001-p276-c92-q04-s01",
+          "page_id": "jp-kana-001-p276",
+          "kind": "subquestion",
+          "chapter_number": 92,
+          "printed_number": "1",
+          "parent_id": "jp-kana-001-p276-c92-q04",
+          "parent_printed_number": "4",
+          "order": 1,
+          "importance_stars": null,
+          "answer_ids": [
+            "jp-kana-001-p276-c92-q04-s01-a01",
+            "jp-kana-001-p276-c92-q04-s01-a02"
+          ],
+          "notes": [
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-n01",
+              "order": 1,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n01-t01",
+                  "type": "text",
+                  "text": "「仮に、元首を人民が選ぶ"
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n01-r02",
+                  "type": "red_text",
+                  "text": "共和",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n01-t03",
+                  "type": "text",
+                  "text": "政治が行われるとしたら、三井・三菱が大統領候補となろう」という金権政治への批判を意図した発言が不敬と見なされ、憲政党内外からの攻撃を招いた。"
+                }
+              ]
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-n02",
+              "order": 2,
+              "marker": "◆",
+              "segments": [
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n02-t01",
+                  "type": "text",
+                  "text": "後任の文部大臣には、"
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n02-r02",
+                  "type": "red_text",
+                  "text": "犬養毅",
+                  "style": {
+                    "color": "red",
+                    "underline": true
+                  }
+                },
+                {
+                  "id": "jp-kana-001-p276-c92-q04-s01-n02-t03",
+                  "type": "text",
+                  "text": "が就任した。"
+                }
+              ]
+            }
+          ],
+          "review_status": "photo_compared",
+          "source_label": "中央大",
+          "segments": [
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t01",
+              "type": "text",
+              "text": "憲政党の大隈内閣は、"
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-r02",
+              "type": "red_text",
+              "text": "文部",
+              "style": {
+                "color": "red",
+                "underline": true
+              }
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t03",
+              "type": "text",
+              "text": "大臣"
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-b01",
+              "type": "blank",
+              "stars": 2,
+              "answer_id": "jp-kana-001-p276-c92-q04-s01-a01",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t05",
+              "type": "text",
+              "text": "の"
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-b02",
+              "type": "blank",
+              "stars": 1,
+              "answer_id": "jp-kana-001-p276-c92-q04-s01-a02",
+              "style": {
+                "box": true,
+                "stars_color": "red"
+              }
+            },
+            {
+              "id": "jp-kana-001-p276-c92-q04-s01-t07",
+              "type": "text",
+              "text": "事件を契機に分裂状態に陥り崩壊した。"
+            }
+          ]
+        }
       }
     ],
     "answers": [

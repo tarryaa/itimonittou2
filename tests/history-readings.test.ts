@@ -63,6 +63,15 @@ describe("historical readings in the shipped dataset", () => {
     ["p265-c88-q08-b01", "内", ["ない"]],
     ["p267-c88-q23-b01", "穂積八束", ["ほづみ", "やつか"]],
     ["p272-c90-q08-b01", "陸奥宗光", ["むつ", "むねみつ"]],
+    ["p252-c83-q10-r02", "刑部省", ["けいぶしょう"]],
+    ["p254-c84-q08-s01-b01", "四", ["よん"]],
+    ["p260-c86-q11-s01-b01", "敬神党（神風連）の乱", ["けいしんとう", "じんぷうれん", "らん"]],
+    ["p282-c94-q01-b01", "三浦梧楼", ["みうら", "ごろう"]],
+    ["p299-c100-q07-s01-b01", "井上毅", ["いのうえ", "こわし"]],
+    ["p316-c107-q02-b01", "米", ["こめ"]],
+    ["p319-c108-q04-s02-r03", "米", ["べい"]],
+    ["p322-c108-q20-b01", "五・三〇事件", ["ご", "さんじゅう", "じけん"]],
+    ["p402-c131x-q25-b01", "IS（イスラム国）", ["こく"]],
     ["p281-c93-q22-b01", "日本海海", ["にほんかい", "かい"]],
   ])("uses the reading for the historical context in %s", (id, text, expected) => {
     expect(getAutoReading(`jp-kana-001-${id}`, text)?.ruby.map((span) => span.reading))
@@ -77,7 +86,7 @@ describe("historical readings in the shipped dataset", () => {
     expect(applyAutoReadings(nodes, reading!)).toEqual(nodes);
   });
 
-  it.each([[160, 247, 2065], [250, 281, 840]])("ships every reading and review note for pp.%i–%i", (first, last, count) => {
+  it.each([[160, 247, 2065], [250, 281, 840], [282, 402, 2535]])("ships every reading and review note for pp.%i–%i", (first, last, count) => {
     const source = readFileSync(new URL(`../scripts/readings-p${first}-p${last}.tsv`, import.meta.url), "utf8");
     const rows = source.trimEnd().split(/\r?\n/).slice(1);
     const decisions = new Map(rows.map((line) => {
@@ -111,7 +120,7 @@ describe("historical readings in the shipped dataset", () => {
     const id = "jp-kana-001-p200-c66-q10-n01-r02";
     expect(readings[id]).toEqual({ text: "定穴", ruby: [] });
     expect(getAutoReading(id, "定穴")).toBeUndefined();
-    expect(checks.every(({ label }) => /^p\.2[5-8]\d /.test(label))).toBe(true);
+    expect(checks.every(({ label }) => /^p\.(28[2-9]|29\d|3\d\d|40[0-2]) /.test(label))).toBe(true);
   });
 
   it("keeps provisional readings in sync with the displayed text", () => {

@@ -1686,7 +1686,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.5.0 · 教材{" "}
+            日本史の栞 v2.6.0 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>
@@ -1697,7 +1697,7 @@ export default function App() {
             {hasPhotoReview(data) ? (
               <>
                 <b>問題文を写真と照合しました</b>
-                {(data.dataset_version === "0.9" || data.dataset_version === "0.10") && <p>{data.quality_note}</p>}
+                {(data.dataset_version === "0.9" || data.dataset_version === "0.10" || data.dataset_version === "0.11") && <p>{data.quality_note}</p>}
               </>
             ) : (
               <>
@@ -1710,7 +1710,7 @@ export default function App() {
             {data.pages.length}ページ / {questions.length}問 /{" "}
             {data.answers.length}解答 / {data.tables?.length ?? 0}図表
           </p>
-          {data.dataset_id === "jp-kana-001" && data.dataset_version === "0.10" && (
+          {data.dataset_id === "jp-kana-001" && data.dataset_version === "0.11" && (
             readingChecks.length === 0 ? (
               <p>確認待ちのふりがなはありません。</p>
             ) : (

@@ -51,7 +51,7 @@ async function start(page: Page) {
   await page.goto("/");
   await expect(page.locator(".questions")).toHaveAttribute(
     "data-question-count",
-    "2810",
+    "4084",
   );
   await expect(card(page, questions[0].id)).toBeAttached();
   await settled(page);
@@ -72,11 +72,11 @@ test("the final source question remains reachable while only a small window is m
   await start(page);
   await bounded(page);
   const last = questions.at(-1)!;
-  expect(last.pageNumber).toBe(281);
+  expect(last.pageNumber).toBe(402);
   await navigate(page, last.id);
   await expect(card(page, last.id)).toBeInViewport();
   await bounded(page);
-  await expect(page.locator(".study-status")).toContainText("2,810 / 2,810");
+  await expect(page.locator(".study-status")).toContainText("4,084 / 4,084");
   await navigate(page, questions[0].id);
   await expect(card(page, questions[0].id)).toBeInViewport();
   await bounded(page);
