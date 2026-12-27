@@ -58,6 +58,12 @@ describe("historical readings in the shipped dataset", () => {
     ["p230-c77-q10-b02", "蛮書和解御用", ["ばんしょ", "わげ", "ごよう"]],
     ["p241-c81-q10-r02", "三条実美", ["さんじょう", "さねとみ"]],
     ["p243-c82-q10-s01-b01", "総裁・議定・参与", ["そうさい", "ぎじょう", "さんよ"]],
+    ["p250-c83-q04-b04", "太政官", ["だじょうかん"]],
+    ["p251-c83-q08-n01-r02", "太政官（だいじょうかん）", ["だいじょうかん"]],
+    ["p265-c88-q08-b01", "内", ["ない"]],
+    ["p267-c88-q23-b01", "穂積八束", ["ほづみ", "やつか"]],
+    ["p272-c90-q08-b01", "陸奥宗光", ["むつ", "むねみつ"]],
+    ["p281-c93-q22-b01", "日本海海", ["にほんかい", "かい"]],
   ])("uses the reading for the historical context in %s", (id, text, expected) => {
     expect(getAutoReading(`jp-kana-001-${id}`, text)?.ruby.map((span) => span.reading))
       .toEqual(expected);
@@ -71,8 +77,8 @@ describe("historical readings in the shipped dataset", () => {
     expect(applyAutoReadings(nodes, reading!)).toEqual(nodes);
   });
 
-  it("ships every reading and review note from the pp.160–247 list", () => {
-    const source = readFileSync(new URL("../scripts/readings-p160-p247.tsv", import.meta.url), "utf8");
+  it.each([[160, 247, 2065], [250, 281, 840]])("ships every reading and review note for pp.%i–%i", (first, last, count) => {
+    const source = readFileSync(new URL(`../scripts/readings-p${first}-p${last}.tsv`, import.meta.url), "utf8");
     const rows = source.trimEnd().split(/\r?\n/).slice(1);
     const decisions = new Map(rows.map((line) => {
       const [id, note, markup] = line.split("\t");
@@ -80,9 +86,9 @@ describe("historical readings in the shipped dataset", () => {
     }));
     const shipped = Object.entries(readings).filter(([id]) => {
       const page = Number(id.match(/-p(\d+)-/)?.[1]);
-      return page >= 160 && page <= 247;
+      return page >= first && page <= last;
     });
-    expect(decisions.size).toBe(2065);
+    expect(decisions.size).toBe(count);
     expect(rows.length).toBe(decisions.size);
     expect(shipped.length).toBe(decisions.size);
     for (const [id, entry] of shipped) {
@@ -94,18 +100,18 @@ describe("historical readings in the shipped dataset", () => {
       expect(decisions.get(id)?.markup, id).toBe(markup);
       expect(entry.ruby.length === 0, id).toBe(decisions.get(id)?.note === "no-ruby");
     }
-    expect(checks.map(({ id, note }) => [id, note])).toEqual(
+    expect(checks.filter(({ id }) => decisions.has(id)).map(({ id, note }) => [id, note])).toEqual(
       [...decisions]
         .filter(([, row]) => row.note !== "-" && row.note !== "no-ruby")
         .map(([id, row]) => [id, row.note]),
     );
   });
 
-  it("keeps the confirmed p.200 term plain and closes the review list", () => {
+  it("keeps the confirmed p.200 term plain and leaves earlier reviews closed", () => {
     const id = "jp-kana-001-p200-c66-q10-n01-r02";
     expect(readings[id]).toEqual({ text: "定穴", ruby: [] });
     expect(getAutoReading(id, "定穴")).toBeUndefined();
-    expect(checks).toEqual([]);
+    expect(checks.every(({ label }) => /^p\.2[5-8]\d /.test(label))).toBe(true);
   });
 
   it("keeps provisional readings in sync with the displayed text", () => {

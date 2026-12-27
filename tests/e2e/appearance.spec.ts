@@ -166,12 +166,13 @@ test("accent choice, mistakes and backup survive restart through the relocated s
   expect(backup.state.settings.theme).toBe("aqua-light");
   expect(backup.state.settings.readingFont).toBe("gothic");
   expect(backup.state.mistakes).toHaveLength(1);
-  expect(backup.dataset.questions).toHaveLength(2484);
+  expect(backup.dataset.questions).toHaveLength(2810);
   await preferences.getByRole("button", { name: "教材の収録状況・要確認事項" }).click();
   const audit = page.getByRole("dialog", { name: "教材の収録状況" });
   await expect(audit).toContainText("問題文を写真と照合しました");
-  await expect(audit).toContainText("p.160〜247の確認待ちのふりがなはありません。");
-  await expect(audit.locator(".reading-checks")).toHaveCount(0);
+  await expect(audit).toContainText("p.250〜281");
+  await audit.locator(".reading-checks summary").click();
+  await expect(audit.locator(".reading-checks")).toContainText("p.258 問18②");
   await close(page);
   await page.reload();
   await expect(page.locator(".app-main")).toHaveAttribute("data-reading-font", "gothic");

@@ -232,22 +232,23 @@ overrides_by_id = {
 # followed by 道 outside the answer box. Do not re-tokenize that box in isolation.
 pending = []
 no_ruby = set()
-expected = {key for key, item in entries.items() if 160 <= item['page'] <= 247}
-with (ROOT / 'scripts/readings-p160-p247.tsv').open(encoding='utf-8') as file:
-    for row in csv.DictReader(file, delimiter='\t'):
-        key = row['segment_id']
-        if key not in expected or key in overrides_by_id:
-            raise ValueError(f'Unexpected or duplicate reading: {key}')
-        expected.remove(key)
-        overrides_by_id[key] = row['markup']
-        if row['check'] == 'no-ruby':
-            if row['markup'] != entries[key]['text']:
-                raise ValueError(f'Expected plain text for {key}')
-            no_ruby.add(key)
-        elif row['check'] != '-':
-            pending.append((key, row['check']))
-if expected:
-    raise ValueError(f'Missing reading decisions: {sorted(expected)}')
+for start_page, end_page in [(160, 247), (250, 281)]:
+    expected = {key for key, item in entries.items() if start_page <= item['page'] <= end_page}
+    with (ROOT / f'scripts/readings-p{start_page}-p{end_page}.tsv').open(encoding='utf-8') as file:
+        for row in csv.DictReader(file, delimiter='\t'):
+            key = row['segment_id']
+            if key not in expected or key in overrides_by_id:
+                raise ValueError(f'Unexpected or duplicate reading: {key}')
+            expected.remove(key)
+            overrides_by_id[key] = row['markup']
+            if row['check'] == 'no-ruby':
+                if row['markup'] != entries[key]['text']:
+                    raise ValueError(f'Expected plain text for {key}')
+                no_ruby.add(key)
+            elif row['check'] != '-':
+                pending.append((key, row['check']))
+    if expected:
+        raise ValueError(f'Missing reading decisions: {sorted(expected)}')
 
 unknown_terms = overrides.keys() - groups.keys()
 unknown_ids = overrides_by_id.keys() - entries.keys()
@@ -284,8 +285,8 @@ for item in review:
             result[key] = {'text': base, 'ruby': ruby}
         if any(kanji(char) and index not in covered for index, char in enumerate(base)):
             missing.append((key, base, markup))
-if any(160 <= entries[key]['page'] <= 247 for key, _, _ in missing):
-    raise ValueError(f'Incomplete readings on pp.160–247: {missing}')
+if any(key in overrides_by_id and entries[key]['page'] >= 160 for key, _, _ in missing):
+    raise ValueError(f'Incomplete reviewed readings: {missing}')
 
 # Use the same decisions for the in-app review list and the learning cards.
 checks = []

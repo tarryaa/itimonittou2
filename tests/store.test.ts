@@ -333,7 +333,34 @@ describe("safe dataset imports", () => {
     expect(updated.state.mistakes).toEqual(state.mistakes);
     expect(updated.state.position).toEqual(state.position);
     expect(appendPublishedChapters(updated.dataset, original)).toBe(updated.dataset);
-    expect((await loadAppData(legacy)).dataset.questions).toHaveLength(2473);
+    expect((await loadAppData(legacy)).dataset.questions).toHaveLength(2799);
+  });
+  it("upgrades a saved 0.9 book once while retaining progress at the end of Edo", async () => {
+    const legacy: Dataset = {
+      ...original,
+      dataset_version: "0.9",
+      pages: original.pages.slice(0, 232),
+      questions: original.questions.slice(0, 2473),
+      answers: original.answers.slice(0, 3358),
+      tables: original.tables?.slice(0, 31),
+      sources: Array.isArray(original.sources) ? original.sources.slice(0, 116) : [],
+    };
+    const state = personalized();
+    state.position = { id: "jp-kana-001-p247-c82x-q13-s01", offset: -12 };
+    state.study!.chapterStars = { 82: 3 };
+    await restoreBackup(exportBackup(legacy, state));
+    const { dataset, state: saved } = await loadAppData(original);
+    expect(dataset.dataset_version).toBe(original.dataset_version);
+    expect(dataset.questions).toEqual(original.questions);
+    expect(dataset.answers).toEqual(original.answers);
+    expect(dataset.tables).toEqual(original.tables);
+    expect(dataset.sources).toEqual(original.sources);
+    expect(saved.position).toEqual(state.position);
+    expect(saved.study?.chapterStars).toEqual({ 82: 3 });
+    expect(saved.edits).toEqual(state.edits);
+    expect(saved.mistakes).toEqual(state.mistakes);
+    expect(saved.filters).toEqual(state.filters);
+    expect(appendPublishedChapters(dataset, original)).toBe(dataset);
   });
   it("identical reimport leaves the original and its metadata intact", () => {
     const result = mergeDataset(original, structuredClone(original));

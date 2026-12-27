@@ -273,7 +273,7 @@ export function appendPublishedChapters(current: Dataset, published?: Dataset): 
       !current.questions.some((q) => q.id === "jp-kana-001-p157-c50-q18"))
     return current;
 
-  const pages = published.pages.filter((p) => p.page_number >= 160 && p.page_number <= 247);
+  const pages = published.pages.filter((p) => p.page_number >= 160);
   const pageIds = new Set(pages.map((p) => p.id));
   const questions = published.questions.filter((q) => pageIds.has(q.page_id));
   const existing = new Set(current.questions.map((q) => q.id));
@@ -291,7 +291,7 @@ export function appendPublishedChapters(current: Dataset, published?: Dataset): 
       ? published.sources.filter((s) => s.id?.startsWith("photo-p"))
       : [],
   });
-  if (current.dataset_version === "0.8-draft") {
+  if (current.dataset_version === "0.8-draft" || current.dataset_version === "0.9") {
     dataset.dataset_version = published.dataset_version;
     dataset.quality_note = published.quality_note;
     dataset.extraction_summary = published.extraction_summary;

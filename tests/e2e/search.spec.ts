@@ -72,3 +72,22 @@ test("chapter jump respects importance and chapter ratings persist independently
   await expect(row.locator("button")).toBeEnabled();
   await expect(page.locator(".contents-row").first()).toBeDisabled();
 });
+
+test("Meiji search crosses a blank boundary and opens the final question with its ruby", async ({page}) => {
+  await page.getByRole("button", { name: "検索", exact: true }).click();
+  const input = page.getByRole("searchbox");
+  await input.fill("日本海海戦　バルチック");
+  await expect(page.locator(".lookup-hit")).toHaveCount(1);
+  await input.fill("日比谷焼打ち事件 戒厳令");
+  const hit = page.locator(".lookup-hit");
+  await expect(hit).toHaveCount(1);
+  await hit.click();
+  await settle(page);
+  const last = page.locator('[data-qid$="p281-c93-q25"]');
+  await expect(last).toBeInViewport();
+  const blank = last.locator(".blank");
+  await blank.click();
+  await expect(blank.locator("rt")).toHaveText(["ひびや", "やきう", "じけん"]);
+  await expect(last.locator(".note rt")).toHaveText("かいげんれい");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

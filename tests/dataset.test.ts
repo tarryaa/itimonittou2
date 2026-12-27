@@ -22,16 +22,16 @@ describe("lossless source dataset", () => {
     const check = validateDataset(raw);
     expect(check.errors).toEqual([]);
     expect(check.stats).toMatchObject({
-      pages: 232,
-      questions: 2473,
-      mainQuestions: 1553,
-      subquestions: 920,
-      answers: 3358,
-      blanks: 3358,
-      tables: 31,
-      notes: 861,
+      pages: 264,
+      questions: 2799,
+      mainQuestions: 1746,
+      subquestions: 1053,
+      answers: 3807,
+      blanks: 3807,
+      tables: 34,
+      notes: 1056,
       reviewIssues: 158,
-      missingPages: 4,
+      missingPages: 6,
     });
     const normalized = normalizeDataset(raw);
     expect(normalized).toHaveLength(raw.questions.length);
@@ -454,8 +454,8 @@ describe("diagram ownership and import robustness", () => {
   });
   it("continues through the two history supplements in print order", () => {
     const all = normalizeDataset(applyMaterialCorrections(raw));
-    const added = all.filter((q) => q.pageNumber >= 160);
-    expect(all).toHaveLength(2484);
+    const added = all.filter((q) => q.pageNumber >= 160 && q.pageNumber <= 247);
+    expect(all).toHaveLength(2810);
     expect(added).toHaveLength(977);
     expect(added.flatMap((q) => q.answers)).toHaveLength(1266);
     expect(added[0].id).toBe("jp-kana-001-p160-c51-q01");
@@ -478,6 +478,36 @@ describe("diagram ownership and import robustness", () => {
     expect(summary.answers).toHaveLength(10);
     expect(chapterLabel(added.at(-1))).toBe("補足");
     expect(added.at(-1)?.answers[0].text).toBe("労働組合");
+  });
+  it("covers each Meiji page and keeps all printed parent and branch numbers in sequence", () => {
+    const all = normalizeDataset(applyMaterialCorrections(raw));
+    const added = all.filter((q) => q.pageNumber >= 250 && q.pageNumber <= 281);
+    expect(added).toHaveLength(326);
+    expect(added.every((q) => q.era === "明治時代")).toBe(true);
+    expect([...new Set(added.map((q) => q.pageNumber))]).toEqual(
+      Array.from({ length: 32 }, (_, i) => i + 250),
+    );
+    expect(added.flatMap((q) => q.answers)).toHaveLength(449);
+    expect(added.flatMap((q) => q.source.notes)).toHaveLength(195);
+    expect(added.flatMap((q) => q.tables.map(() => q.pageNumber))).toEqual([253, 267, 278]);
+    const counts = [16, 15, 22, 24, 16, 29, 8, 10, 12, 16, 25];
+    counts.forEach((count, i) => {
+      const chapter = added.filter((q) => q.source.chapter_number === i + 83);
+      const parents = chapter.filter((q) => !q.source.parent_id);
+      expect(parents.map((q) => q.source.printed_number)).toEqual(
+        Array.from({ length: count }, (_, j) => String(j + 1)),
+      );
+      parents.forEach((parent) => {
+        const branches = chapter.filter((q) => q.source.parent_id === parent.id);
+        branches.forEach((branch, k) => {
+          expect(branch.source.printed_number).toBe(String(k + 1));
+          expect(branch.order).toBe(parent.order + k + 1);
+        });
+      });
+    });
+    expect(added.find((q) => q.id.endsWith("p266-c88-q11-s01"))?.source.parent_id)
+      .toBe("jp-kana-001-p265-c88-q11");
+    expect(added.at(-1)?.answers[0].text).toBe("日比谷焼打ち事件");
   });
   it("rejects malformed table rows and page-extra segments before rendering", () => {
     const bad = structuredClone(raw);

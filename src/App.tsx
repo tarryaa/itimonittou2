@@ -1686,7 +1686,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.4.2 · 教材{" "}
+            日本史の栞 v2.5.0 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>
@@ -1697,7 +1697,7 @@ export default function App() {
             {hasPhotoReview(data) ? (
               <>
                 <b>問題文を写真と照合しました</b>
-                {data.dataset_version === "0.9" && <p>{data.quality_note}</p>}
+                {(data.dataset_version === "0.9" || data.dataset_version === "0.10") && <p>{data.quality_note}</p>}
               </>
             ) : (
               <>
@@ -1710,13 +1710,13 @@ export default function App() {
             {data.pages.length}ページ / {questions.length}問 /{" "}
             {data.answers.length}解答 / {data.tables?.length ?? 0}図表
           </p>
-          {data.dataset_id === "jp-kana-001" && data.dataset_version === "0.9" && (
+          {data.dataset_id === "jp-kana-001" && data.dataset_version === "0.10" && (
             readingChecks.length === 0 ? (
-              <p>p.160〜247の確認待ちのふりがなはありません。</p>
+              <p>確認待ちのふりがなはありません。</p>
             ) : (
               <details className="reading-checks">
                 <summary>確認待ちのふりがな（{readingChecks.length}か所）</summary>
-                <p>p.160〜247のうち、写真の小さな文字や読み分けに不確かさが残る箇所です。教材の仮の読みを表示しています。自分で編集した読みが優先されます。</p>
+                <p>写真の小さな文字や読み分けに不確かさが残る箇所です。教材の仮の読みを表示しています。自分で編集した読みが優先されます。</p>
                 {readingChecks.map(({ id, label, term, reading, note }) => (
                   <div className="audit-issue" key={id}>
                     <span className="muted">{label}</span>
