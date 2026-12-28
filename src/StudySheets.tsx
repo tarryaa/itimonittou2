@@ -1,5 +1,5 @@
 import { chapterLabel } from "./dataset";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   ArrowRight,
   Bookmark,
@@ -317,6 +317,16 @@ export function ContentsSheet({
   jump: (q: StudyQuestion) => void;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
+  const currentChapter = current?.source.chapter_number;
+  useLayoutEffect(() => {
+    const list = scroll.current;
+    const row = list?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!list || !row) return;
+    const rowBounds = row.getBoundingClientRect();
+    const rowTop = rowBounds.top - list.getBoundingClientRect().top;
+    const centeredTop = (list.clientHeight - rowBounds.height) / 2;
+    list.scrollTop += rowTop - centeredTop;
+  }, [currentChapter]);
   const filtered = visible.length !== questions.length;
   const matches = useMemo(() => {
     const groups = new Map<number, { first: StudyQuestion; count: number }>();
@@ -341,14 +351,13 @@ export function ContentsSheet({
     return eras;
   }, [questions]);
   function jumpToEra(index: number) {
-    const el = scroll.current?.querySelector<HTMLElement>(
+    const list = scroll.current;
+    const section = list?.querySelector<HTMLElement>(
       `[data-era-index="${index}"]`,
     );
-    if (!el || !scroll.current) return;
-    scroll.current.scrollTop +=
-      el.getBoundingClientRect().top -
-      scroll.current.getBoundingClientRect().top;
-    el.focus({ preventScroll: true });
+    if (!section || !list) return;
+    list.scrollTop += section.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    section.querySelector("h3")?.focus({ preventScroll: true });
   }
   return (
     <div className="chapter-index">
@@ -376,13 +385,13 @@ export function ContentsSheet({
       </div>
       <div className="chapter-scroll" ref={scroll}>
         {sections.map(({ era, chapters }, i) => (
-          <section className="chapter-section" key={chapters[0].id}>
-            <h3 tabIndex={-1} data-era-index={i}>
+          <section className="chapter-section" key={chapters[0].id} data-era-index={i}>
+            <h3 tabIndex={-1}>
               {era || "時代未設定"}
             </h3>
             {chapters.map((q) => {
               const number = q.source.chapter_number;
-              const here = number === current?.source.chapter_number;
+              const here = number === currentChapter;
               const match = matches.get(number);
               const stars = ratings?.[number] ?? 0;
               return (

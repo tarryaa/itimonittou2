@@ -902,7 +902,13 @@ export default function App() {
       >
         <div className={lookup ? "reading-bar has-lookup" : "reading-bar"}>
           <button
-            onClick={() => setPanel("contents")}
+            onClick={() => {
+              if (!book.current?.isRestoring()) {
+                const position = documentPosition();
+                if (position) setCurrent(position.id);
+              }
+              setPanel("contents");
+            }}
             aria-label="時代・章を選ぶ"
           >
             <Bookmark size={17} />
@@ -1686,7 +1692,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.6.1 · 教材{" "}
+            日本史の栞 v2.6.2 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>

@@ -60,6 +60,24 @@ test("chapter jump respects importance and chapter ratings persist independently
   await expect(page.locator('[data-qid$="p160-c51-q02"]')).toBeInViewport();
   await expect(page.locator('[data-qid$="p160-c51-q01"]')).toHaveCount(0);
   await expect(page.locator(".study-status")).toHaveText(count);
+  const chapterPicker = page.getByRole("button", { name: "時代・章を選ぶ" });
+  const tapChapterPicker = async () => {
+    // Playwright's locator actions can scroll a sticky button's container.
+    const bounds = await chapterPicker.boundingBox();
+    expect(bounds).not.toBeNull();
+    await page.touchscreen.tap(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+  };
+  await tapChapterPicker();
+  const contents = page.getByRole("dialog", { name: "時代・章から探す" });
+  const current = row.getByRole("button");
+  await expect(current).toHaveAttribute("aria-current", "location");
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await contents.getByLabel("時代の見出しへ移動").selectOption("0");
+  await expect(contents.locator(".contents-row").first()).toBeInViewport();
+  await contents.getByRole("button", { name: "閉じる" }).click();
+  await tapChapterPicker();
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await contents.getByRole("button", { name: "閉じる" }).click();
   await page.reload();
   await settle(page);
   await filters(page);
