@@ -68,6 +68,7 @@ import { applyTheme, resolveAccent } from "./theme";
 import AccentPicker from "./AccentPicker";
 import { readingBoundary } from "./reading-position";
 import { StudyDisplayProvider, useStudyDisplay } from "./RevealContext";
+import { DesktopIndex, DesktopQuestions, DesktopReview, DesktopSync, useDesktop } from "./DesktopStudy";
 import { useSync } from "./use-sync";
 import { hasStudyRecords } from "./sync-data";
 import DisplaySettings from "./DisplaySettings";
@@ -377,6 +378,7 @@ function newSession(state: UserState): UserState {
 }
 
 export default function App() {
+  const desktop = useDesktop();
   const [sourceData, setSourceData] = useState<Dataset>();
   const data = useMemo(
     () => sourceData && applyMaterialCorrections(sourceData),
@@ -581,7 +583,9 @@ export default function App() {
       ).id;
     }
     // Measure after the search return controls have appeared or disappeared.
-    const offset = alignToBar.current ? readingBoundary() : anchor.offset;
+    // Keep the preceding row clear of the reading boundary even with
+    // fractional browser pixels after a desktop jump.
+    const offset = alignToBar.current ? readingBoundary() - (desktop ? 2 : 0) : anchor.offset;
     alignToBar.current = false;
     book.current?.restore({ id, offset: id === anchor.id ? offset : 150 });
     setCurrent(id);
@@ -899,6 +903,14 @@ export default function App() {
       pageExtras,
     ],
   );
+  const jumpToQuestion = useCallback((q: StudyQuestion) => {
+    alignToBar.current = true;
+    const position = { id: q.id, offset: readingBoundary() };
+    pending.current = position;
+    setLookup(undefined);
+    updateState((s) => ({ ...s, position }));
+    setPanel("");
+  }, [updateState]);
   const audit = useMemo(
     () => (data && panel === "audit" ? validateDataset(data) : undefined),
     [data, panel],
@@ -913,6 +925,15 @@ export default function App() {
     );
   return (
     <>
+      {desktop && (
+        <aside className="desk-index" aria-label="章の目次">
+          <DesktopIndex questions={questions} visible={matches} chapter={currentQ?.source.chapter_number}
+            ratings={state.study?.chapterStars} jump={jumpToQuestion} />
+          <DesktopSync message={sync.status.step === "active" ? sync.status.message :
+            sync.status.step === "conflict" || sync.status.step === "error" ? "同期を確認" : "スマホ・PCの同期"}
+            open={() => setPanel("sync")} />
+        </aside>
+      )}
       <main
         className="app-main"
         data-reading-font={state.settings.readingFont ?? "mixed"}
@@ -1049,6 +1070,12 @@ export default function App() {
           </div>
         )}
       <nav className="bottom-nav" aria-label="学習操作">
+        {desktop && (
+          <>
+            <DesktopQuestions visible={filtered} current={currentQ} counts={counts} jump={jumpToQuestion} />
+            <h2>学習操作</h2>
+          </>
+        )}
         <button
           onClick={() => {
             filterReturn.current = capture();
@@ -1103,6 +1130,8 @@ export default function App() {
           <History size={22} />
           <span>学習履歴</span>
         </button>
+        {desktop && <DesktopReview counts={counts} flags={state.flags} hidden={state.study?.hidden}
+          filtered={!!activeFilter} filters={state.filters} apply={applyFilters} />}
       </nav>
       {toast && (
         <div role="status" className="toast">
@@ -1248,14 +1277,7 @@ export default function App() {
               if (state.filters.chapterStars) pending.current = capture();
               changeStudy({ chapterStars: { ...state.study?.chapterStars, [number]: stars } });
             }}
-            jump={(q) => {
-              alignToBar.current = true;
-              const position = { id: q.id, offset: readingBoundary() };
-              pending.current = position;
-              setLookup(undefined);
-              updateState((s) => ({ ...s, position }));
-              setPanel("");
-            }}
+            jump={jumpToQuestion}
           />
         </Modal>
       )}
@@ -1791,7 +1813,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.7.0 · 教材{" "}
+            日本史の栞 v2.8.0 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>

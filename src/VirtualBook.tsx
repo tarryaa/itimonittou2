@@ -147,10 +147,16 @@ const VirtualBook = memo(
       };
       rememberPosition();
       resize();
+      // The theme can finish applying after the book's first layout pass.
+      // Track the actual start of the list when the reader's header changes.
+      const bar = document.querySelector(".reading-bar");
+      const observer = new ResizeObserver(resize);
+      if (bar) observer.observe(bar);
       window.addEventListener("scroll", rememberPosition, { passive: true });
       window.addEventListener("bookpositionchange", rememberPosition);
       window.addEventListener("resize", resize);
       return () => {
+        observer.disconnect();
         window.removeEventListener("scroll", rememberPosition);
         window.removeEventListener("bookpositionchange", rememberPosition);
         window.removeEventListener("resize", resize);
