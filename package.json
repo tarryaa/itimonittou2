@@ -1,7 +1,7 @@
 {
   "name": "itimonittou",
   "private": true,
-  "version": "2.6.2",
+  "version": "2.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.23",
+    "firebase": "^12.19.0",
     "idb": "^8.0.3",
     "lucide-react": "^0.468.0",
     "react": "^19.1.0",

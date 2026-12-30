@@ -43,6 +43,7 @@ import {
   DEFAULT_COMPLETED_DIMMING,
   appendPublishedChapters,
   loadAppData,
+  readSyncBackup,
   saveState,
   saveDataset,
   exportBackup,
@@ -67,6 +68,8 @@ import { applyTheme, resolveAccent } from "./theme";
 import AccentPicker from "./AccentPicker";
 import { readingBoundary } from "./reading-position";
 import { StudyDisplayProvider, useStudyDisplay } from "./RevealContext";
+import { useSync } from "./use-sync";
+import { hasStudyRecords } from "./sync-data";
 import DisplaySettings from "./DisplaySettings";
 import type { StudyState, RevealSettings, ReadingFont } from "./store";
 import { useAutoScroll } from "./auto-scroll";
@@ -366,7 +369,8 @@ function newSession(state: UserState): UserState {
   return {
     ...state,
     sessions: [
-      ...state.sessions.map((s) => (!s.endedAt ? { ...s, endedAt: now } : s)),
+      // The last session is local. Other devices can still be studying.
+      ...state.sessions.map((s, i) => (i === state.sessions.length - 1 && !s.endedAt ? { ...s, endedAt: now } : s)),
       { id: uid(), startedAt: now, viewed: [] },
     ],
   };
@@ -411,6 +415,22 @@ export default function App() {
   const importing = useRef(false);
   const [importBusy, setImportBusy] = useState(false);
   const sessionId = useRef("");
+  const sync = useSync(data, () => stateRef.current!, next => {
+    const before = stateRef.current!;
+    const moved = next.position?.id !== before.position?.id ||
+      JSON.stringify(next.filters) !== JSON.stringify(before.filters);
+    if (moved) {
+      pending.current = next.position;
+      alignToBar.current = Boolean(next.position);
+      setLookup(undefined);
+    } else {
+      pending.current = documentPosition();
+    }
+    stateRef.current = next;
+    setState(next);
+  }, Boolean(importBusy || importPreview || (panel && panel !== "settings" && panel !== "sync")), panel === "sync");
+  const notifySync = useRef(sync.changed);
+  notifySync.current = sync.changed;
   const updateState = useCallback((fn: (s: UserState) => UserState) => {
     const old = stateRef.current;
     if (!old) return;
@@ -439,6 +459,7 @@ export default function App() {
         setError(`保存できませんでした: ${e}`),
       );
     setState(next);
+    notifySync.current();
   }, []);
   useLayoutEffect(() => {
     if (state)
@@ -481,6 +502,7 @@ export default function App() {
           ...stateRef.current,
           position: lookupRef.current ? lookupRef.current.origin : documentPosition() ?? stateRef.current.position,
         };
+        notifySync.current(true);
         void saveState(stateRef.current, { changed: ["preferences"] }).catch((e) =>
           setError(`保存できませんでした: ${e}`),
         );
@@ -598,6 +620,7 @@ export default function App() {
           ),
         };
         stateRef.current = next;
+        if (s.position?.id !== next.position?.id || s.sessions.at(-1)?.viewed !== next.sessions.at(-1)?.viewed) notifySync.current();
         // Scrolling saves only the small preference record, without rendering the app.
         void saveState(next, { changed: ["preferences"] }).catch((e) =>
           setError(`保存できませんでした: ${e}`),
@@ -1087,6 +1110,12 @@ export default function App() {
           {toast}
         </div>
       )}
+      {!panel && !error && (sync.status.step === "conflict" || sync.status.step === "error") && (
+        <div role="alert" className="error-banner">
+          <span>同期が停止しています。学習内容は端末に保存されます。</span>
+          <button onClick={() => setPanel("sync")}>同期を確認</button>
+        </div>
+      )}
       {error && (
         <div role="alert" className="error-banner">
           <span>{error}</span>
@@ -1374,6 +1403,7 @@ export default function App() {
             const saved = applyEdit(stateRef.current!);
             stateRef.current = saved;
             setState(saved);
+            notifySync.current();
             restoreEditorPosition();
             setToast("変更を保存しました");
           }}
@@ -1442,7 +1472,7 @@ export default function App() {
                 ))}
                 <button
                   onClick={() => {
-                    const s = newSession(state);
+                    const s = newSession(stateRef.current!);
                     sessionId.current = s.sessions.at(-1)!.id;
                     updateState(() => s);
                     setToast("新しい学習セッションを始めました");
@@ -1531,8 +1561,77 @@ export default function App() {
             })}
         </Modal>
       )}
+      {panel === "sync" && (
+        <Modal title="スマホ・PCの同期" onClose={() => setPanel("settings")}>
+          <div className="notice" role="status">
+            <b>{sync.status.message}</b>
+            <p>この端末　間違い {state.mistakes.length}件・編集 {Object.keys(state.edits).length}問・非表示 {Object.keys(state.study?.hidden ?? {}).length}問</p>
+          </div>
+          {sync.status.step === "login" && (
+            <>
+              <p>まず学習記録のあるスマホでログインします。初回保存が終わったら、PCでも同じGoogleアカウントでログインしてください。</p>
+              <button className="wide-button primary" onClick={sync.login}>Googleでログイン</button>
+            </>
+          )}
+          {sync.status.step === "create" && (
+            hasStudyRecords(state) ? (
+              <button className="wide-button primary" onClick={() => {
+                if (confirm("この端末の編集内容と学習記録を最初のデータとしてクラウドに保存しますか？"))
+                  sync.start("create");
+              }}>この端末から初回保存</button>
+            ) : (
+              <p>ここには間違いや編集などの記録がまだありません。いつも使っているスマホのアプリで初回保存すると、この画面に受け取りボタンが表示されます。</p>
+            )
+          )}
+          {sync.status.step === "receive" && (
+            <>
+              <p>受け取ると、この端末の編集・学習記録をクラウドの内容に置き換えます。今のデータは端末に退避します。</p>
+              <button className="wide-button primary" onClick={() => {
+                if (confirm("クラウドの内容でこの端末の学習データを置き換え、同期を始めますか？"))
+                  sync.start("receive");
+              }}>クラウドから受け取る</button>
+            </>
+          )}
+          {sync.status.step === "conflict" && (
+            <>
+              <p>両方で編集した問題に使う内容を選択します。</p>
+              <button className="wide-button" onClick={() => sync.start("local")}>この端末の編集を使う</button>
+              <button className="wide-button" onClick={() => sync.start("cloud")}>クラウドの編集を使う</button>
+            </>
+          )}
+          {sync.status.step === "active" && (
+            <button className="wide-button" onClick={() => sync.changed(true)}>今すぐ同期</button>
+          )}
+          {sync.status.step === "error" && (
+            <button className="wide-button" onClick={sync.retry}>再試行</button>
+          )}
+          <p className="muted">
+            初回の保存・受け取り後は、編集内容、学習記録、絞り込み、最後に読んだ問題を自動同期します。文字サイズやテーマは端末ごとに設定できます。
+          </p>
+          <p className="muted">端末を切り替えるときは「同期済み」を確認してください。オフライン中の変更は再接続後に反映します。</p>
+          {sync.status.signedIn && (
+            <button className="wide-button" onClick={() => {
+              if (confirm("この端末の自動同期を停止します。学習記録は端末に残ります。ログアウトしますか？"))
+                void sync.logout();
+            }}>同期を停止してログアウト</button>
+          )}
+          <button className="wide-button" onClick={async () => {
+            try {
+              const backup = await readSyncBackup();
+              if (!backup) return setToast("初回同期前のデータはまだありません");
+              download("日本史の栞-同期前.json", exportBackup(backup.dataset, backup.state));
+            } catch { setError("同期前のデータを開けませんでした。"); }
+          }}>初回同期前のデータを書き出す</button>
+        </Modal>
+      )}
       {panel === "settings" && (
         <Modal title="設定・データ管理" onClose={() => setPanel("")}>
+          <button className="wide-button" aria-label="スマホ・PCの同期" onClick={() => setPanel("sync")}>
+            スマホ・PCの同期
+            <small>{sync.status.step === "active" ? sync.status.message :
+              sync.status.step === "error" || sync.status.step === "conflict" ? "要確認" : ""}</small>
+            <ChevronRight size={18} />
+          </button>
           <button className="wide-button" onClick={() => setPanel("display")}>
             赤字・空欄・ラインの表示設定
             <ChevronRight size={18} />
@@ -1614,7 +1713,7 @@ export default function App() {
           </label>
           <h3>バックアップ</h3>
           <p className="muted">
-            記録はこの端末・このURLのブラウザ内に保存されます。定期的にバックアップを保存してください。
+            学習記録と編集内容を含む、この端末のデータを保存できます。
           </p>
           <button
             className="wide-button primary"
@@ -1692,7 +1791,7 @@ export default function App() {
             ブラウザに保存領域の保護をリクエスト
           </button>
           <p className="muted">
-            日本史の栞 v2.6.2 · 教材{" "}
+            日本史の栞 v2.7.0 · 教材{" "}
             {data.dataset_version || data.schema_version}
           </p>
         </Modal>

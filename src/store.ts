@@ -581,7 +581,10 @@ export function validateBackup(input: unknown): AppData {
     report.errors.length === 0,
     `教材の整合性エラー: ${report.errors.join(" / ")}`,
   );
-  const s = data.state;
+  return structuredClone({ dataset, state: validateUserState(dataset, data.state) });
+}
+
+export function validateUserState(dataset: Dataset, s: unknown, validatedEdits?: UserState["edits"]): UserState {
   check(object(s), "学習データがありません。");
   check(
     Array.isArray(s.mistakes) &&
@@ -655,7 +658,7 @@ export function validateBackup(input: unknown): AppData {
     editedQuestions.set(id, edit.question as Question);
     editedAnswers.set(id, edit.answers as Answer[]);
   }
-  if (editedQuestions.size) {
+  if (editedQuestions.size && validatedEdits !== s.edits) {
     try {
       parseDataset({
         ...dataset,
@@ -724,13 +727,10 @@ export function validateBackup(input: unknown): AppData {
     validatePosition(s.searchReturn.position, questionIds);
     validateFilters(s.searchReturn.filters);
   }
-  return structuredClone({
-    dataset,
-    state: {
-      ...s,
-      settings: { ...s.settings, theme: s.settings.theme ?? "classic" },
-    } as unknown as UserState,
-  });
+  return {
+    ...s,
+    settings: { ...s.settings, theme: s.settings.theme ?? "classic" },
+  } as unknown as UserState;
 }
 
 /** The UI must display a preview and ask the user to confirm before calling this. */
@@ -934,4 +934,36 @@ export async function recoverBeforeRestore(): Promise<AppData> {
     dataset: snapshot.dataset,
     state,
   });
+}
+
+export function readSyncBase(uid: string): Promise<UserState | undefined> {
+  return enqueue(async () => (await database()).get("snapshots", "sync:" + uid));
+}
+
+// Commit downloaded changes and their merge baseline atomically. Local saves
+// queued after this operation take precedence, including edits made offline.
+export function commitSync(uid: string, base: UserState, next?: UserState) {
+  return enqueue(async () => {
+    const db = await database();
+    const tx = db.transaction(next ? ["snapshots", ...stateSlices] : ["snapshots"], "readwrite");
+    await tx.objectStore("snapshots").put(base, "sync:" + uid);
+    if (next) {
+      for (const slice of stateSlices)
+        await tx.objectStore(slice).put(sliceValue(next, slice), "current");
+    }
+    await tx.done;
+  });
+}
+
+export function saveSyncBackup(data: AppData) {
+  return enqueue(async () => {
+    const db = await database();
+    const tx = db.transaction("snapshots", "readwrite");
+    if (!await tx.store.getKey("beforeSync")) await tx.store.add(data, "beforeSync");
+    await tx.done;
+  });
+}
+
+export async function readSyncBackup(): Promise<AppData | undefined> {
+  return (await database()).get("snapshots", "beforeSync");
 }
